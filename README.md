@@ -1,6 +1,6 @@
-# MeshCentral Next UI
+# Trellis for MeshCentral
 
-A modern web interface for [MeshCentral](https://github.com/Ylianst/MeshCentral), the self-hosted server for remote control of computers. It runs beside the interface you already have: same server, same accounts, same devices. Nothing of MeshCentral itself is changed, and you can take it away again with one command.
+A modern web interface for [MeshCentral](https://github.com/Ylianst/MeshCentral), the self-hosted server for remote control of computers. It is a project of its own, not made or endorsed by the makers of MeshCentral. It runs beside the interface you already have: same server, same accounts, same devices. Nothing of MeshCentral itself is changed, and you can take it away again with one command.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/devices-dark.png" />
@@ -72,11 +72,11 @@ If you built it on another computer, copy the folders `server` and `dist-live` o
 **MeshCentral in the official container.** Replace `meshcentral` with the name of your container:
 
 ```sh
-docker exec meshcentral rm -rf /tmp/next-ui
-docker exec meshcentral mkdir -p /tmp/next-ui
-docker cp server meshcentral:/tmp/next-ui/
-docker cp dist-live meshcentral:/tmp/next-ui/
-docker exec meshcentral node /tmp/next-ui/server/install.mjs /opt/meshcentral
+docker exec meshcentral rm -rf /tmp/trellis-ui
+docker exec meshcentral mkdir -p /tmp/trellis-ui
+docker cp server meshcentral:/tmp/trellis-ui/
+docker cp dist-live meshcentral:/tmp/trellis-ui/
+docker exec meshcentral node /tmp/trellis-ui/server/install.mjs /opt/meshcentral
 ```
 
 The files go to `/opt/meshcentral/meshcentral-web`. Make sure that this folder is a volume of yours, otherwise the interface and your branding are gone when the container is made anew.

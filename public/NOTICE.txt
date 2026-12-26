@@ -1,5 +1,5 @@
-MeshCentral Next UI
-Copyright 2026 The MeshCentral Next UI authors
+Trellis for MeshCentral
+Copyright 2026 The Trellis for MeshCentral authors
 Licensed under the Apache License, Version 2.0. The text is in LICENSE.txt, next to this file, and in LICENSE in the source.
 Not affiliated with or endorsed by the MeshCentral project. Names and logos of others belong to their owners and only say what is meant.
 

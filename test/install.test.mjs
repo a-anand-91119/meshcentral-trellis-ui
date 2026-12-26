@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { after, beforeEach, test } from 'node:test';
 
 const home = join(import.meta.dirname, '..'),
-  temp = mkdtempSync(join(tmpdir(), 'next-ui-')),
+  temp = mkdtempSync(join(tmpdir(), 'trellis-ui-')),
   // A copy of the installer with a small build of its own, so that this neither needs nor touches dist-live.
   tool = join(temp, 'tool'),
   build = join(tool, 'dist-live');
