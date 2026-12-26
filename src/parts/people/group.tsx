@@ -1,9 +1,12 @@
-import { Copy, CopyPlus, MoreHorizontal, Pencil, Send, Trash2, Users } from 'lucide-react';
+import { Copy, CopyPlus, MoreHorizontal, Pencil, Send, ShieldCheck, Trash2, Users } from 'lucide-react';
 import { plural } from '../../format.ts';
 import { go, openDialog } from '../../store.ts';
 import { ConsentDialog } from '../../ui/consent.tsx';
 import { Button, confirmFirst, Empty, Facts, IconButton, Menu, Panel, Tag, type Item } from '../../ui/kit.tsx';
 import { report } from '../../ui/soon.tsx';
+import { mayManage, mayWords, roleOfGroup, textOf, type Role } from '../roles/api.ts';
+import { askRemove, EditRoleDialog, NewRoleDialog, NOTHING, PlacesDialog } from '../roles/dialogs.tsx';
+import { whereWords } from '../roles/words.ts';
 import { people } from './index.ts';
 import {
   domainOf,
@@ -78,18 +81,45 @@ function SettingsPanel({ g }: { g: UserGroup }) {
   );
 }
 
+/** What a role allows, and where. Instead of rights that are set by hand. */
+function RolePanel({ r, may }: { r: Role; may: boolean }) {
+  const d = usePeople(),
+    can = may && mayManage(d);
+  return (
+    <Panel title="What this role allows">
+      <Setting title="May use" text={mayWords(r) || NOTHING}>
+        {can && !r.all && <EditButton what="permissions" run={() => go('users-groups')} />}
+      </Setting>
+      <Setting title="Where" text={whereWords(d, r)}>
+        {can && !r.all && <EditButton what="device groups" run={() => openDialog(<PlacesDialog r={r} />)} />}
+      </Setting>
+    </Panel>
+  );
+}
+
 function GroupDetail({ g }: { g: UserGroup }) {
   const d = usePeople(),
     may = mayEditGroup(d, g),
     directory = directoryOf(g.membershipType),
     size = membersOf(d, g).size,
-    edit = () => openDialog(<EditGroupDialog g={g} />);
+    role = roleOfGroup(g),
+    text = textOf(g),
+    edit = () => openDialog(role ? <EditRoleDialog r={role} /> : <EditGroupDialog g={g} />);
   const items: Item[] = [
     ...(managesGroups(d)
       ? [{ label: 'Make a copy', icon: CopyPlus, run: () => openDialog(<NewGroupDialog from={g} />) }]
       : []),
+    ...(!role && may && mayManage(d) && !g.membershipType
+      ? [{ label: 'Use as a role', icon: ShieldCheck, run: () => openDialog(<NewRoleDialog from={g} />) }]
+      : []),
     { label: 'Copy ID', icon: Copy, run: () => void copy(g._id, 'ID copied') },
-    ...(mayRemoveGroup(d, g)
+    ...(role && mayManage(d) && !membersOf(d, g).has(d.me._id)
+      ? [
+          'line' as const,
+          { label: 'Delete role', icon: Trash2, danger: true, run: () => askRemove(d, role, () => go('users-groups')) },
+        ]
+      : []),
+    ...(mayRemoveGroup(d, g) && !role
       ? [
           'line' as const,
           { label: 'Delete group', icon: Trash2, danger: true, run: () => removeGroup(g, () => go('users-groups')) },
@@ -107,7 +137,8 @@ function GroupDetail({ g }: { g: UserGroup }) {
           <p>
             <span>{plural(size, 'member')}</span>
             {directory && <Tag>From {directory}</Tag>}
-            {g.desc && <span className="people-desc">{g.desc}</span>}
+            {role && <Tag>Role</Tag>}
+            {text && <span className="people-desc">{text}</span>}
           </p>
         </div>
         <div className="row">
@@ -128,8 +159,8 @@ function GroupDetail({ g }: { g: UserGroup }) {
       </header>
       <div className="overview">
         <div className="stack">
-          <MembersPanel g={g} />
-          <ReachPanel who={g} on="group" />
+          <MembersPanel g={g} role={role} />
+          {role ? <RolePanel r={role} may={may} /> : <ReachPanel who={g} on="group" />}
           <ReachPanel who={g} on="device" />
         </div>
         <div className="stack">
@@ -137,7 +168,7 @@ function GroupDetail({ g }: { g: UserGroup }) {
           <Panel title="About">
             <Facts
               rows={[
-                ['Description', g.desc || <span className="muted">None</span>],
+                ['Description', text || <span className="muted">None</span>],
                 ['Members', directory ? `Follow ${directory}` : 'Added by hand'],
                 ['Domain', d.options.domains.length ? domainName(domainOf(g._id)) : ''],
                 [

@@ -34,6 +34,9 @@ import { report } from '../../ui/soon.tsx';
 import { userKey } from '../../live/map.ts';
 import type { SignInRecord } from '../account/api.ts';
 import { EventList } from '../library/events.tsx';
+import { gapsOf, mayAssign, mayWords, rolesFor, rolesIn } from '../roles/api.ts';
+import { Gaps, NOTHING, RoleDialog } from '../roles/dialogs.tsx';
+import { assign } from '../roles/work.ts';
 import { people } from './index.ts';
 import {
   countLinks,
@@ -269,7 +272,13 @@ function PermissionsPanel({ u, may }: { u: Account; may: boolean }) {
   const d = usePeople(),
     limits = barWords(u).filter(w => w !== 'Cannot sign in'),
     powers = powerWords(u),
-    recorded = ((u.flags ?? 0) & 2) !== 0;
+    recorded = ((u.flags ?? 0) & 2) !== 0,
+    mine = rolesFor(d, u),
+    [role] = mine,
+    gaps = role ? gapsOf(d, u, role) : [],
+    changes = rolesIn(d).some(r => mayAssign(d, u, r)),
+    // The role decides about these two. Changed by hand they would only be a difference.
+    byRole = role && !gaps.length ? '. Set by the role' : '';
   // What this server always does is only known for its own domain.
   const here = domainOf(u._id) === d.options.ownDomain,
     always = here ? d.options.consent : 0,
@@ -290,16 +299,35 @@ function PermissionsPanel({ u, may }: { u: Account; may: boolean }) {
     );
   return (
     <Panel title="Permissions">
+      {(mine.length > 0 || changes) && (
+        <Setting
+          title="Role"
+          text={role ? `${mine.map(r => r.name).join(', ')}: ${(mayWords(role) || NOTHING).toLowerCase()}` : 'None'}
+        >
+          {changes && <EditButton what="role" run={open(<RoleDialog u={u} />)} />}
+        </Setting>
+      )}
+      {gaps.length > 0 && (
+        <div className="callout warn" role="status">
+          <div>
+            <b>Not as the role says</b>
+            <Gaps list={gaps} u={u} />
+          </div>
+          {mayAssign(d, u, role) && (
+            <Button onClick={() => void report(assign(u, role), 'Set as the role says')}>Set right</Button>
+          )}
+        </div>
+      )}
       <Setting
         title="On this server"
-        text={[powers.join(', ') || 'Nothing beyond their own account', ...limits].join('. ')}
+        text={[powers.join(', ') || 'Nothing beyond their own account', ...limits].join('. ') + byRole}
       >
-        {may && siteMask(d, u) !== 0 && (
+        {may && !byRole && siteMask(d, u) !== 0 && (
           <EditButton what="server permissions" run={open(<PermissionsDialog u={u} />)} />
         )}
       </Setting>
-      <Setting title="Limits on every device" text={restrictionWords(u.removeRights).join(', ') || 'None'}>
-        {may && <EditButton what="limits on every device" run={open(<LimitsDialog u={u} />)} />}
+      <Setting title="Limits on every device" text={(restrictionWords(u.removeRights).join(', ') || 'None') + byRole}>
+        {may && !byRole && <EditButton what="limits on every device" run={open(<LimitsDialog u={u} />)} />}
       </Setting>
       <Setting title="Asking the user" text={consentWords(bits)}>
         {may && <EditButton what="user consent" run={consent} />}
@@ -461,7 +489,11 @@ function UserDetail({ u, tab }: { u: Account; tab: string }) {
               <i className={`dot ${locked ? 'bad' : sessions ? 'ok' : 'off'}`} />
               {stateWords(u, sessions)}
             </span>
-            <span>{roleOf(u)}</span>
+            <span>
+              {rolesFor(d, u)
+                .map(r => r.name)
+                .join(', ') || roleOf(u)}
+            </span>
             {u.name !== name && <span>{u.name}</span>}
             {own && <Tag>You</Tag>}
           </p>

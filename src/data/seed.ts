@@ -207,10 +207,7 @@ export const devices: Device[] = [
   }),
 ];
 
-const members = [
-  { user: 'priya', rights: 'Full administrator' },
-  { user: 'marcus', rights: 'Remote control, files, terminal' },
-];
+const members = [{ user: 'priya', rights: 'Full administrator' }];
 export const groups: Group[] = [
   {
     id: 'g1',
@@ -226,7 +223,11 @@ export const groups: Group[] = [
     desc: 'Packing lines and handhelds',
     type: 'Agent',
     consent: ['Desktop notify'],
-    members: [...members, { user: 'lena', rights: 'View only desktop' }],
+    members: [
+      ...members,
+      { user: 'lena', rights: 'View only desktop' },
+      { user: 'sofia', rights: 'View only desktop' },
+    ],
   },
   {
     id: 'g3',
@@ -234,7 +235,11 @@ export const groups: Group[] = [
     desc: 'Tills and window displays',
     type: 'Agent',
     consent: ['Desktop prompt', 'Terminal notify', 'Files notify'],
-    members,
+    members: [
+      ...members,
+      { user: 'eirik', rights: 'View only desktop' },
+      { user: 'sofia', rights: 'View only desktop' },
+    ],
   },
   {
     id: 'g4',
@@ -242,7 +247,7 @@ export const groups: Group[] = [
     desc: 'Data centre and backup',
     type: 'Agent',
     consent: [],
-    members: members.slice(0, 1),
+    members,
   },
   { id: 'g5', name: 'Field devices', desc: 'Laptops on the road', type: 'Agent', consent: ['Desktop prompt'], members },
 ];
@@ -271,7 +276,7 @@ export const people: Person[] = [
     name: 'Lena Vos',
     email: 'lena@example.com',
     role: 'User',
-    groups: ['Service desk', 'Warehouse leads'],
+    groups: ['Warehouse leads'],
     online: true,
     seen: 0,
   },
@@ -305,20 +310,29 @@ export const people: Person[] = [
   },
 ];
 
-export const userGroups = [
+/** `role` is the line that makes a user group a role, see parts/roles/api.ts. The last one is a plain user group. */
+export const userGroups: { name: string; desc: string; role?: string; members: string[]; devices: string[] }[] = [
   {
     name: 'Platform team',
     desc: 'Owns servers and the console',
+    role: 'everything',
     members: ['priya'],
-    devices: ['Head office', 'Servers', 'Stores'],
+    devices: ['Head office', 'Warehouse', 'Stores', 'Servers', 'Field devices'],
   },
   {
     name: 'Service desk',
     desc: 'First line support',
-    members: ['marcus', 'lena'],
+    role: 'desktop, control, terminal, files, registry, software, commands, wake, power, details, events, messages, notes, guests, account, tools, users, user-groups, recordings',
+    members: ['marcus'],
     devices: ['Head office', 'Stores', 'Field devices'],
   },
-  { name: 'Store leads', desc: 'View only access to their tills', members: ['eirik', 'sofia'], devices: ['Stores'] },
+  {
+    name: 'Store leads',
+    desc: 'Watch the tills of their own stores',
+    role: 'desktop, details, account',
+    members: ['eirik', 'sofia'],
+    devices: [],
+  },
   { name: 'Warehouse leads', desc: 'Handheld and packing line support', members: ['lena'], devices: ['Warehouse'] },
 ];
 

@@ -6,6 +6,8 @@ import { openDialog, toast } from '../../store.ts';
 import { consentWords } from '../../ui/consent.tsx';
 import { Avatar, Button, Dialog, Empty, Field, Menu, Panel, Segmented, Tag, type Item } from '../../ui/kit.tsx';
 import { DEVICE_FULL, RIGHTS, rightsWords, sideEffects, within } from '../../ui/rights.tsx';
+import { people } from '../people/index.ts';
+import { AccessByRole, byRole } from '../roles/access.tsx';
 import type { Kind, Member, Reach, Target } from './api.ts';
 import { Choice, done, Tick } from './bits.tsx';
 import { groups } from './service.ts';
@@ -171,7 +173,6 @@ function LimitDialog({ l, start }: { l: Line; start?: string }) {
 }
 
 /* Three starting points for one line. Rights to manage only stay with the first. */
-const BASIC = RIGHT.chatNotify | RIGHT.details | RIGHT.wake;
 const PRESETS: { id: string; label: string; text: string; rights: (r: number, level: Level) => number }[] = [
   {
     id: 'look',
@@ -179,7 +180,9 @@ const PRESETS: { id: string; label: string; text: string; rights: (r: number, le
     text: 'They see the desktop without touching it, the details and the installed programs, and can wake devices and write to the user.',
     rights: r =>
       (r & RIGHT.limitEvents) |
-      BASIC |
+      RIGHT.chatNotify |
+      RIGHT.wake |
+      RIGHT.details |
       RIGHT.remote |
       RIGHT.viewOnly |
       RIGHT.noTerminal |
@@ -190,10 +193,10 @@ const PRESETS: { id: string; label: string; text: string; rights: (r: number, le
   {
     id: 'desktop',
     label: 'Desktop only',
-    text: 'They use the desktop like somebody sitting there, and can wake devices and write to the user.',
+    text: 'They use the desktop like somebody sitting there, and see the details.',
     rights: r =>
       (r & RIGHT.limitEvents) |
-      BASIC |
+      RIGHT.details |
       RIGHT.remote |
       RIGHT.noTerminal |
       RIGHT.noFiles |
@@ -633,17 +636,23 @@ const linesOf = (id: string): Line[] => {
   if (!g) return [];
   const on = { group: id },
     reach = groups.reach(on),
-    features = FEATURES.filter(f => f.kinds.includes(g.kind));
-  return g.members.map(m => ({ m, on, mine: g.rights >>> 0, reach: reach[m.id], features }));
+    features = FEATURES.filter(f => f.kinds.includes(g.kind)),
+    // Somebody whose role explains everything is shown with the role, and only there.
+    roles = byRole(people.data(), id);
+  return g.members
+    .filter(m => !roles.use || !roles.covers(m.id))
+    .map(m => ({ m, on, mine: g.rights >>> 0, reach: reach[m.id], features }));
 };
 
 /** The tab "Allowed features" of a device group. */
 export function Allowed({ id }: { id: string }) {
-  const { g, lines, single, consent } = useRaw(() => {
+  const { g, lines, single, consent, roles } = useRaw(() => {
     const g = groups.info(id),
+      roles = byRole(people.data(), id),
       features = FEATURES.filter(f => g && f.kinds.includes(g.kind));
     return {
       g,
+      roles: roles.use,
       lines: linesOf(id),
       consent: g ? consentWords(g.consent | groups.options().consent) : [],
       single: groups.single(id).flatMap(d => {
@@ -677,29 +686,41 @@ export function Allowed({ id }: { id: string }) {
   return (
     <div className="stack groups-page">
       <p className="groups-lead">
-        What people may use on the devices of this group.{' '}
-        {manage
-          ? 'A switch is saved at once.'
-          : 'You can see this, but not change it: you may not manage who has access.'}{' '}
-        Who has access at all is set in <a href={`#group-${id}-manage`}>Summary and access</a>.
-      </p>
-      <Panel
-        title="People and user groups"
-        flush
-        action={
-          manage && lines.some(l => !fixed(l.m, l.mine)) ? (
-            <Button kind="quiet" onClick={() => openDialog(<EverybodyDialog lines={() => linesOf(id)} />)}>
-              Switch for everybody
-            </Button>
-          ) : undefined
-        }
-      >
-        {lines.length ? (
-          <Table lines={lines} caption={`Allowed features in ${g.name}`} />
+        {roles && !lines.length && !single.length ? (
+          <>
+            Everybody here has a role, and the role says what they may use. For single exceptions, add somebody without
+            a role in <a href={`#group-${id}-manage`}>Summary and access</a>.
+          </>
         ) : (
-          <p className="muted groups-pad">Nobody has access to this group.</p>
+          <>
+            What people may use on the devices of this group.{' '}
+            {manage
+              ? 'A switch is saved at once.'
+              : 'You can see this, but not change it: you may not manage who has access.'}{' '}
+            Who has access at all is set in <a href={`#group-${id}-manage`}>Summary and access</a>.
+          </>
         )}
-      </Panel>
+      </p>
+      {roles && <AccessByRole id={id} />}
+      {(!roles || lines.length > 0) && (
+        <Panel
+          title={roles ? 'Others, set one by one' : 'People and user groups'}
+          flush
+          action={
+            manage && lines.some(l => !fixed(l.m, l.mine)) ? (
+              <Button kind="quiet" onClick={() => openDialog(<EverybodyDialog lines={() => linesOf(id)} />)}>
+                Switch for everybody
+              </Button>
+            ) : undefined
+          }
+        >
+          {lines.length ? (
+            <Table lines={lines} caption={`Allowed features in ${g.name}`} />
+          ) : (
+            <p className="muted groups-pad">Nobody has access to this group.</p>
+          )}
+        </Panel>
+      )}
       {single.length > 0 && (
         <Panel title="Access to single devices" flush>
           <Table

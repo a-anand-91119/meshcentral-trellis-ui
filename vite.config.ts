@@ -107,6 +107,20 @@ function mesh(env: Record<string, string>): ProxyOptions {
   };
 }
 
+const SAMPLE = /\/src\/(data\/(seed|files)|sample\/[^/]+|parts\/(.+\/)?sample)\.ts$/;
+
+/** Stops a build for a real server that has invented data in it. */
+const noSample = (): Plugin => ({
+  name: 'no-sample',
+  apply: (config, { command }) => command === 'build' && config.mode === 'live',
+  generateBundle(_, bundle) {
+    for (const file of Object.values(bundle))
+      if (file.type === 'chunk')
+        for (const [id, m] of Object.entries(file.modules))
+          if (SAMPLE.test(id) && m.renderedLength) this.error(`${id} is sample data and must not be in this build`);
+  },
+});
+
 /**
  * MeshCentral sends files over HTTP/1.1, uncompressed, and the browser asks about every one of them again on every visit. So few files matter more here
  * than small ones. `start` is what the sign-in page needs, `app` the pages around the device list, `device` a device page. Everything else loads when it is opened.
@@ -167,7 +181,7 @@ export default defineConfig(({ mode }) => {
     grouped = files();
   return {
     base: './',
-    plugins: [react(), branding(), grouped.plugin],
+    plugins: [react(), branding(), grouped.plugin, noSample()],
     define: { 'import.meta.env.VITE_VERSION': JSON.stringify(version) },
     // The styles use light-dark() and :has(), which these browsers and everything newer have.
     build: {
@@ -176,6 +190,8 @@ export default defineConfig(({ mode }) => {
       chunkSizeWarningLimit: 900,
       license: { fileName: 'licenses.md' },
       rolldownOptions: {
+        // The sample data prepares itself when it is loaded. A build for a real server uses none of it, so none of it goes in.
+        treeshake: { moduleSideEffects: [{ test: SAMPLE, sideEffects: mode !== 'live' }] },
         output: { codeSplitting: { groups: grouped.groups } },
         // The groups above decide what is in which file, so an import() that saves nothing by itself is no mistake.
         checks: { ineffectiveDynamicImport: false },

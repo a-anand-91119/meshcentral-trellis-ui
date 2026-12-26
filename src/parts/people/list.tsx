@@ -56,6 +56,10 @@ import {
   type Account,
   type PeopleData,
 } from './api.ts';
+import { mayManage, rolesFor, rolesIn, roleOfGroup, textOf } from '../roles/api.ts';
+import { PlacesCell, RoleCell } from '../roles/cells.tsx';
+import { NewRoleDialog } from '../roles/dialogs.tsx';
+import { RolesPanel } from '../roles/page.tsx';
 import { BatchDialog } from './batch.tsx';
 import { Face, Pick, usePeople, useRecount } from './bits.tsx';
 import { NewAccountDialog, NewGroupDialog } from './create.tsx';
@@ -121,7 +125,10 @@ const record = (d: PeopleData) => (u: Account) => ({
   realms: (u.groups ?? []).join(', '),
   twoStep: factors(u, d.options).join(', '),
   twoStepAsked: asksStep(u, d.options) ?? '',
-  role: roleOf(u),
+  role: rolesFor(d, u)
+    .map(r => r.name)
+    .join(', '),
+  onServer: roleOf(u),
   permissions: (u.siteadmin ?? 0) >>> 0,
   limits: barWords(u).join(', '),
   limitsOnDevices: restrictionWords(u.removeRights).join(', '),
@@ -276,11 +283,13 @@ function PersonRow({
   u,
   d,
   more,
+  roles,
   bulk,
 }: {
   u: Account;
   d: PeopleData;
   more: boolean;
+  /** Somebody uses roles here, so they are shown instead of single permissions. */ roles: boolean;
   bulk: { picked: ReadonlySet<string>; flip: (id: string) => void };
 }) {
   const name = nameOf(u),
@@ -335,14 +344,25 @@ function PersonRow({
           <span className="muted">{whenWords(u)}</span>
         )}
       </td>
-      <td className="hide-s" title={limits.join(', ') || undefined}>
-        {roleOf(u)}
-        {limits.length > 0 && <small className="people-under">With limits</small>}
-      </td>
+      {roles ? (
+        <>
+          <td className="hide-s">
+            <RoleCell u={u} d={d} />
+          </td>
+          <td className="hide-m roles-cell">
+            <PlacesCell u={u} d={d} />
+          </td>
+        </>
+      ) : (
+        <td className="hide-s" title={limits.join(', ') || undefined}>
+          {roleOf(u)}
+          {limits.length > 0 && <small className="people-under">With limits</small>}
+        </td>
+      )}
       <td className="hide-m" title={steps.join(', ') || undefined}>
         {on ? 'On' : <span className="muted">{on === undefined ? 'Not known' : 'Off'}</span>}
       </td>
-      <td className="hide-m num">{reachOf(d, u).length || <span className="muted">0</span>}</td>
+      {!roles && <td className="hide-m num">{reachOf(d, u).length || <span className="muted">0</span>}</td>}
       {more && (
         <>
           <td>
@@ -365,7 +385,13 @@ function PeopleList() {
   const d = usePeople(),
     [view, setView] = useView(),
     [q, setQ] = useState(''),
-    [domain, setDomain] = useState('*');
+    [domain, setDomain] = useState('*'),
+    [role, setRole] = useState('*'),
+    roles = rolesIn(d),
+    // A role can go while it is chosen here.
+    only = role === '-' || roles.some(r => r.g._id === role) ? role : '*';
+  const inRole = (u: Account, id: string) =>
+    id === '*' || (id === '-' ? !rolesFor(d, u).length : rolesFor(d, u).some(r => r.g._id === id));
   const online = (u: Account) => (d.online[u._id] ? 1 : 0);
   const order: Record<Sort, (a: Account, b: Account) => number> = {
     name: byName,
@@ -373,7 +399,7 @@ function PeopleList() {
     last: (a, b) => lastHere(b) - lastHere(a) || byName(a, b),
   };
   const found = d.users
-      .filter(u => (domain === '*' || domainOf(u._id) === domain) && matches(q, u))
+      .filter(u => (domain === '*' || domainOf(u._id) === domain) && inRole(u, only) && matches(q, u))
       .sort(order[view.sort]),
     shown = view.all ? found : found.slice(0, FIRST);
   const free = shown.filter(u => mayEdit(d, u) && u._id !== d.me._id),
@@ -443,6 +469,7 @@ function PeopleList() {
           onClick={() => {
             setQ('');
             setDomain('*');
+            setRole('*');
           }}
         >
           Show all accounts
@@ -459,9 +486,10 @@ function PeopleList() {
             </th>
             <th>Name</th>
             <th>Signed in</th>
-            <th className="hide-s">Permissions</th>
+            <th className="hide-s">{roles.length ? 'Role' : 'Permissions'}</th>
+            {roles.length > 0 && <th className="hide-m">Device groups</th>}
             <th className="hide-m">Two-step sign-in</th>
-            <th className="hide-m">Device groups</th>
+            {!roles.length && <th className="hide-m">Device groups</th>}
             {view.more && (
               <>
                 <th>User groups</th>
@@ -476,7 +504,7 @@ function PeopleList() {
         </thead>
         <tbody>
           {shown.map(u => (
-            <PersonRow key={u._id} u={u} d={d} more={view.more} bulk={bulk} />
+            <PersonRow key={u._id} u={u} d={d} more={view.more} roles={roles.length > 0} bulk={bulk} />
           ))}
         </tbody>
       </table>
@@ -505,6 +533,18 @@ function PeopleList() {
           ]}
           onChange={sort => setView({ sort })}
         />
+        {roles.length > 0 && (
+          <Pick
+            name="Role"
+            value={only}
+            options={[
+              ['*', 'Every role'],
+              ...roles.map(r => [r.g._id, `${r.name} (${d.users.filter(u => inRole(u, r.g._id)).length})`] as const),
+              ['-', 'No role'],
+            ]}
+            onChange={setRole}
+          />
+        )}
         {d.options.domains.length > 0 && (
           <Pick
             name="Domain"
@@ -527,7 +567,9 @@ function PeopleList() {
         </Menu>
       </div>
       <Failures list={bulk.failures} close={bulk.forget} />
-      <div className={`panel flush people-list ${view.more ? 'more' : ''}`}>{body}</div>
+      <div className={`panel flush people-list ${view.more ? 'more' : ''} ${roles.length ? 'roles-list' : ''}`}>
+        {body}
+      </div>
       {found.length > shown.length && (
         <div className="people-rest">
           <Button onClick={() => setView({ all: true })}>Show all {found.length} accounts</Button>
@@ -567,10 +609,10 @@ function PeopleList() {
 function GroupList() {
   const d = usePeople(),
     [q, setQ] = useState(''),
-    may = managesGroups(d);
-  const found = d.groups
-      .filter(g => `${g.name} ${g.desc ?? ''}`.toLowerCase().includes(q.trim().toLowerCase()))
-      .sort(byName),
+    may = managesGroups(d),
+    plain = d.groups.filter(g => !roleOfGroup(g)),
+    roles = d.groups.length - plain.length;
+  const found = plain.filter(g => `${g.name} ${textOf(g)}`.toLowerCase().includes(q.trim().toLowerCase())).sort(byName),
     free = found.filter(g => mayRemoveGroup(d, g)),
     bulk = useBulk(free, teamWork),
     n = bulk.chosen.length;
@@ -587,7 +629,8 @@ function GroupList() {
         );
       },
     );
-  if (!d.groups.length)
+  if (!plain.length && roles) return null;
+  if (!plain.length)
     return (
       <Panel>
         <Empty icon={Users} title="No user groups yet">
@@ -604,6 +647,12 @@ function GroupList() {
     );
   return (
     <>
+      {roles > 0 && (
+        <div className="roles-other">
+          <h2>Other user groups</h2>
+          <p className="muted">Without a role. What they give is set on each device group.</p>
+        </div>
+      )}
       <div className="toolbar">
         <span className="search">
           <Search size={15} aria-hidden />
@@ -644,7 +693,7 @@ function GroupList() {
               {found.map(g => {
                 const route = `usergroup-${groupRoute(g._id)}`,
                   from = directoryOf(g.membershipType),
-                  under = [d.options.domains.length > 0 && domainName(domainOf(g._id)), g.desc]
+                  under = [d.options.domains.length > 0 && domainName(domainOf(g._id)), textOf(g)]
                     .filter(Boolean)
                     .join(', ');
                 return (
@@ -704,7 +753,8 @@ export function UsersPage({ tab }: { tab?: string }) {
     canPeople = managesPeople(d),
     canGroups = managesGroups(d),
     at = canPeople && (tab !== 'groups' || !canGroups) ? 'people' : 'groups',
-    here = Object.values(d.online).filter(Boolean).length;
+    here = Object.values(d.online).filter(Boolean).length,
+    roles = rolesIn(d).length;
   if (!canPeople && !canGroups)
     return (
       <div className="page">
@@ -726,11 +776,11 @@ export function UsersPage({ tab }: { tab?: string }) {
     <div className="page people-page">
       <PageHead
         page={at === 'people' ? 'users' : 'users-groups'}
-        title={at === 'people' ? 'Users' : 'User groups'}
+        title={at === 'people' ? 'Users' : 'Roles and groups'}
         sub={
           at === 'people'
             ? `${plural(d.users.length, 'account')}, ${here} signed in now`
-            : plural(d.groups.length, 'user group')
+            : [roles && plural(roles, 'role'), plural(d.groups.length - roles, 'user group')].filter(Boolean).join(', ')
         }
       >
         {at === 'people' && (
@@ -747,10 +797,15 @@ export function UsersPage({ tab }: { tab?: string }) {
             )
           : canGroups &&
             d.groups.length > 0 && (
-              <Button kind="primary" icon={Plus} onClick={() => openDialog(<NewGroupDialog />)}>
+              <Button kind={roles ? 'plain' : 'primary'} icon={Plus} onClick={() => openDialog(<NewGroupDialog />)}>
                 New user group
               </Button>
             )}
+        {at === 'groups' && roles > 0 && mayManage(d) && (
+          <Button kind="primary" icon={Plus} onClick={() => openDialog(<NewRoleDialog />)}>
+            New role
+          </Button>
+        )}
       </PageHead>
       {canPeople && canGroups && (
         <div className="people-tabs">
@@ -758,14 +813,21 @@ export function UsersPage({ tab }: { tab?: string }) {
             label="Accounts and user groups"
             tabs={[
               { id: 'people', label: 'People' },
-              { id: 'groups', label: 'User groups' },
+              { id: 'groups', label: 'Roles and groups' },
             ]}
             value={at}
             onChange={t => go(t === 'groups' ? 'users-groups' : 'users')}
           />
         </div>
       )}
-      {at === 'people' ? <PeopleList /> : <GroupList />}
+      {at === 'people' ? (
+        <PeopleList />
+      ) : (
+        <>
+          <RolesPanel />
+          <GroupList />
+        </>
+      )}
     </div>
   );
 }

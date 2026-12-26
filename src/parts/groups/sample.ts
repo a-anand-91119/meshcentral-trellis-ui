@@ -12,6 +12,7 @@ import {
   type Share,
   type Target,
 } from './api.ts';
+import { allowedBy, rightsOf, textOf } from '../roles/api.ts';
 import { inviteLink } from './links.ts';
 
 /* Invented answers for the sample. Everything typed here stays in this browser tab. */
@@ -49,11 +50,19 @@ const extra: Record<string, Extra> = {
   g4: { notify: 2 | 4 | 32, created: start - 811 * day },
   g5: { created: start - 201 * day },
 };
-const teams: Record<string, string[]> = {
-  'Platform team': ['g1', 'g3', 'g4'],
-  'Service desk': ['g1', 'g3', 'g5'],
-  'Warehouse leads': ['g2'],
-  'Store leads': ['g3'],
+const teamId = (name: string) => `ugrp//${name.toLowerCase().replaceAll(' ', '-')}`;
+/** User groups and the limits of accounts belong to parts/people. The sample there keeps this current. */
+export const shared: { teams: { id: string; name: string; desc: string }[]; limits: Record<string, number> } = {
+  teams: userGroups.map(t => ({
+    id: teamId(t.name),
+    name: t.name,
+    desc: t.role ? `${t.desc}\n\nRole permissions: ${t.role}` : t.desc,
+  })),
+  limits: { 'user//lena': RIGHT.noTerminal | RIGHT.commands },
+};
+const teamRights = (id: string) => {
+  const a = allowedBy(shared.teams.find(t => t.id === id)?.desc);
+  return a ? rightsOf(a) : support;
 };
 const onDevice: Record<string, { members: Record<string, number>; notify: number }> = {
   n18: { members: { 'user//lena': RIGHT.remote | RIGHT.viewOnly }, notify: 4 },
@@ -71,43 +80,32 @@ let shares: Share[] = [
   },
 ];
 
-const teamId = (name: string) => `ugrp//${name.toLowerCase().replaceAll(' ', '-')}`;
 const kinds: Record<Group['type'], Kind> = { 'Intel AMT only': 1, Agent: 2, 'Local devices': 3 };
 const firstLinks = (g: Group): Record<string, number> =>
   Object.fromEntries([
-    ...g.members.map(
-      m =>
-        [
-          `user//${m.user}`,
-          /Full/.test(m.rights) ? FULL : /View only/.test(m.rights) ? RIGHT.remote | RIGHT.viewOnly : support,
-        ] as const,
-    ),
-    ...Object.entries(teams)
-      .filter(([, on]) => on.includes(g.id))
-      .map(
-        ([t]) =>
-          [
-            teamId(t),
-            t === 'Platform team'
-              ? FULL
-              : t === 'Store leads'
-                ? RIGHT.remote | RIGHT.viewOnly | RIGHT.noTerminal | RIGHT.noFiles | RIGHT.noRegistry
-                : support,
-          ] as const,
-      ),
+    ...g.members.map(m => {
+      const team = userGroups.find(t => t.role && t.members.includes(m.user));
+      return [
+        `user//${m.user}`,
+        m.user === 'priya' ? FULL : team ? teamRights(teamId(team.name)) : RIGHT.remote | RIGHT.viewOnly,
+      ] as const;
+    }),
+    ...userGroups
+      .filter(t => t.devices.includes(g.name))
+      .map(t => [teamId(t.name), teamRights(teamId(t.name))] as const),
   ]);
-/** The same limits as on Lena's page in Users. */
-const everywhere: Record<string, number> = { 'user//lena': RIGHT.noTerminal | RIGHT.commands };
 const patch = (id: string, p: Extra) => {
   extra[id] = { ...extra[id], ...p };
   touched();
 };
-const linksOf = (id: string) => extra[id]?.members ?? firstLinks(get().groups.find(g => g.id === id)!);
+/** Who has access to a device group, for this sample and the one of parts/people. */
+export const linksOf = (id: string) => extra[id]?.members ?? firstLinks(get().groups.find(g => g.id === id)!);
+export const setLinks = (id: string, members: Record<string, number>) => patch(id, { members });
 const members = (links: Record<string, number>): Member[] =>
   Object.entries(links)
     .map(([id, rights]) => {
       const key = id.split('/')[2],
-        team = userGroups.find(t => teamId(t.name) === id),
+        team = shared.teams.find(t => t.id === id),
         who = get().people.find(p => p.id === key);
       return {
         id,
@@ -254,7 +252,8 @@ export const sample: GroupsApi = {
       above = 'device' in on ? linksOf(get().devices.find(d => d.id === on.device)!.group) : {};
     return Object.fromEntries(
       Object.keys(links).map((id): [string, Reach] => {
-        const team = userGroups.find(t => teamId(t.name) === id),
+        const team = shared.teams.find(t => t.id === id),
+          inside = (t: { name: string }) => get().people.filter(p => p.groups.includes(t.name)),
           part = (l: Record<string, number>, of: string, name: string) => (l[of] ? [{ name, rights: l[of] }] : []);
         if (team)
           return [
@@ -262,19 +261,19 @@ export const sample: GroupsApi = {
             {
               off: 0,
               also: part(above, id, 'its access to the device group'),
-              people: team.members.map(m => get().people.find(p => p.id === m)?.name ?? m),
-              mine: team.members.includes('priya'),
+              people: inside(team).map(p => p.name),
+              mine: inside(team).some(p => p.id === 'priya'),
             },
           ];
         return [
           id,
           {
-            off: everywhere[id] ?? 0,
+            off: shared.limits[id] ?? 0,
             also: [
               ...part(above, id, 'the device group'),
-              ...userGroups
-                .filter(t => `user//${t.members.find(m => `user//${m}` === id)}` === id)
-                .flatMap(t => [...part(links, teamId(t.name), t.name), ...part(above, teamId(t.name), t.name)]),
+              ...shared.teams
+                .filter(t => inside(t).some(p => `user//${p.id}` === id))
+                .flatMap(t => [...part(links, t.id, t.name), ...part(above, t.id, t.name)]),
             ],
           },
         ];
@@ -292,7 +291,7 @@ export const sample: GroupsApi = {
       .sort((a, b) => a.name.localeCompare(b.name)),
   contacts: () =>
     [
-      ...userGroups.map(t => ({ id: teamId(t.name), name: t.name, hint: t.desc, group: true })),
+      ...shared.teams.map(t => ({ id: t.id, name: t.name, hint: textOf(t), group: true })),
       ...get().people.map(p => ({ id: `user//${p.id}`, name: p.name, hint: p.email, group: false })),
     ].sort((a, b) => a.name.localeCompare(b.name)),
 

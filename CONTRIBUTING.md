@@ -23,7 +23,7 @@ npm run check                        # everything the automatic checks run
 
 ## How it is built
 
-- `src/parts/<area>` holds one area each. `api.ts` says what the area can ask for, `live.ts` answers from a server, `sample.ts` from memory. Pages only use the api, so the sample version shows everything the real one can.
+- `src/parts/<area>` holds one area each. `api.ts` says what the area can ask for, `live.ts` answers from a server, `sample.ts` from memory. Pages only use the api, so the sample version shows everything the real one can. A build for a real server must not contain sample data: `vite.config.ts` leaves it out and stops the build if some is left.
 - `src/live` is the connection to the server: sign-in, control channel, relays to devices, rights.
 - `src/viewers` are desktop, terminal and files.
 - `src/styles/all.css` lists every style sheet, in a fixed order. Pages do not import their own.

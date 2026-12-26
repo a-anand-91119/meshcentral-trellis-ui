@@ -4,6 +4,8 @@ import { Button, Dialog, Field, Segmented, Toggle } from '../../ui/kit.tsx';
 import type { Rules } from '../door/api.ts';
 import { NewPassword, noPassword } from '../door/newpass.tsx';
 import { problem } from '../door/rules.ts';
+import { mayWords, rolesIn, textOf, allowedBy, descWith, mayManage } from '../roles/api.ts';
+import { assign, givePlace } from '../roles/work.ts';
 import { people } from './index.ts';
 import {
   BARS,
@@ -17,7 +19,7 @@ import {
   type PeopleData,
   type UserGroup,
 } from './api.ts';
-import { Bits, Choice, done, fail, Part, useLoad, usePeople } from './bits.tsx';
+import { Bits, Choice, done, fail, Part, Picker, useLoad, usePeople } from './bits.tsx';
 import { domainName, givenWords } from './words.ts';
 
 /** The rules for passwords on this server, and what to show when they cannot be read. The server checks again anyway. */
@@ -44,12 +46,14 @@ export function useRules(): { rules: Rules; note?: ReactNode } {
 }
 const domainChoices = (d: PeopleData) => d.options.domains.map(x => [x, domainName(x)] as const);
 
-type Role = 'default' | 'plain' | 'full' | 'chosen';
+/** Or the id of a user group that is a role. */
+type Kind = '' | 'default' | 'plain' | 'full' | 'chosen' | `ugrp/${string}`;
 export function NewAccountDialog() {
   const d = usePeople(),
     o = d.options,
     { rules, note } = useRules(),
-    mask = siteMask(d);
+    mask = siteMask(d),
+    roles = mayManage(d) ? rolesIn(d) : [];
   const [v, setV] = useState({ domain: o.ownDomain, username: '', realname: '', email: '' }),
     put = (p: Partial<typeof v>) => setV({ ...v, ...p });
   const [how, setHow] = useState<'typed' | 'random'>('typed'),
@@ -58,8 +62,11 @@ export function NewAccountDialog() {
   const [verified, setVerified] = useState(false),
     [invite, setInvite] = useState(false),
     [clean, setClean] = useState(false),
-    [role, setRole] = useState<Role>('default'),
-    [bits, setBits] = useState(0);
+    // Where roles are used, somebody has to say which one.
+    [role, setRole] = useState<Kind>(roles.length ? '' : 'default'),
+    [places, setPlaces] = useState<string[]>([]),
+    [bits, setBits] = useState(0),
+    picked = roles.find(r => r.g._id === role && v.domain === o.ownDomain);
   const email = v.email.trim(),
     username = o.emailIsName ? email : v.username.trim(),
     inviting = invite && o.mail && email !== '';
@@ -73,6 +80,7 @@ export function NewAccountDialog() {
       const wrong = problem(fresh.password, fresh.again, '', rules);
       if (wrong) fail(wrong.replace('new password', 'password'));
     }
+    if (!role) fail('Choose a role, or one of the entries below the roles.');
     const account: NewAccount = {
       username,
       realname: v.realname.trim(),
@@ -84,10 +92,22 @@ export function NewAccountDialog() {
       invite: inviting,
       removeEvents: clean,
       ...(o.domains.length ? { domain: v.domain } : {}),
-      ...(role === 'default' ? {} : { siteadmin: role === 'full' ? FULL : role === 'plain' ? 0 : bits }),
+      ...(role === 'default' ? {} : { siteadmin: role === 'full' ? FULL : role === 'chosen' ? bits : 0 }),
     };
-    const made = await people.create(account),
-      given = made ? givenWords(people.data(), role === 'default' ? made : { ...made, siteadmin: 0 }) : '';
+    const made = await people.create(account);
+    if (picked) {
+      if (!made) return void toast('Account made, but it does not show up here yet, so it has no role', 'bad');
+      // The account is there from here on. What goes wrong now can be done again on the page Users.
+      try {
+        await assign(made, picked);
+        for (const p of d.meshes.filter(m => places.includes(m._id))) await givePlace(made, picked, p);
+        toast(`${v.realname.trim() || username} is ready with the role ${picked.name}`, 'ok');
+      } catch (e) {
+        toast(`The account is made, but its role is not complete: ${(e as Error).message}`, 'bad');
+      }
+      return;
+    }
+    const given = made ? givenWords(people.data(), role === 'default' ? made : { ...made, siteadmin: 0 }) : '';
     toast(
       [
         'Account made',
@@ -194,23 +214,40 @@ export function NewAccountDialog() {
       </Part>
       <Part title="Permissions">
         <Choice
-          label="On this server"
+          label={roles.length ? 'Role' : 'On this server'}
           value={role}
           onChange={setRole}
           hint={
-            role === 'default'
-              ? 'The server can be set to give new accounts permissions and user groups. You see what it gave when the account is made.'
-              : role === 'plain'
-                ? 'Access to devices is given separately, by device group or user group'
-                : undefined
+            picked
+              ? mayWords(picked)
+              : role === 'default'
+                ? 'The server can be set to give new accounts permissions and user groups. You see what it gave when the account is made.'
+                : role === 'plain'
+                  ? 'Access to devices is given separately, by device group or user group'
+                  : undefined
           }
           options={[
-            ['default', 'Usual for new accounts'],
-            ['plain', 'Normal user, no permissions'],
-            ...(mask === FULL ? [['full', 'Full administrator'] as const] : []),
+            ...(roles.length ? [['', 'Choose a role'] as const] : []),
+            ...(v.domain === o.ownDomain ? roles.map(r => [r.g._id as Kind, r.name] as const) : []),
+            ['default', roles.length ? 'No role, usual for new accounts' : 'Usual for new accounts'],
+            ['plain', roles.length ? 'No role, no permissions' : 'Normal user, no permissions'],
+            ...(mask === FULL && !roles.some(r => r.all) ? [['full', 'Full administrator'] as const] : []),
             ['chosen', mask === FULL ? 'Choose permissions' : 'Choose limits'],
           ]}
         />
+        {picked && !picked.every && (
+          <Field label="Device groups">
+            <Picker
+              label="Search device groups"
+              none="There are no other device groups."
+              items={d.meshes
+                .filter(m => domainOf(m._id) === o.ownDomain && !m.links?.[picked.g._id])
+                .map(m => ({ id: m._id, name: m.name }))}
+              picked={places}
+              onChange={setPlaces}
+            />
+          </Field>
+        )}
         {role === 'chosen' && mask === FULL && <Bits list={POWERS} value={bits} onChange={setBits} />}
         {role === 'chosen' && (
           <>
@@ -235,7 +272,8 @@ export function NewAccountDialog() {
 export function NewGroupDialog({ from }: { from?: UserGroup }) {
   const d = usePeople(),
     [name, setName] = useState(from ? `${from.name} copy`.slice(0, 64) : ''),
-    [desc, setDesc] = useState(from?.desc ?? ''),
+    // A copy of a role is a plain user group: nobody can have two roles.
+    [desc, setDesc] = useState(from ? textOf(from) : ''),
     [clone, setClone] = useState(from?._id ?? ''),
     [domain, setDomain] = useState(from ? domainOf(from._id) : d.options.ownDomain);
   const sources = d.groups.filter(g => domainOf(g._id) === domain).sort((a, b) => a.name.localeCompare(b.name));
@@ -289,13 +327,14 @@ export function NewGroupDialog({ from }: { from?: UserGroup }) {
 export function EditGroupDialog({ g }: { g: UserGroup }) {
   const d = usePeople(),
     [name, setName] = useState(g.name),
-    [desc, setDesc] = useState(g.desc ?? '');
+    role = allowedBy(g.desc),
+    [desc, setDesc] = useState(textOf(g));
   const save = async () => {
     if (!name.trim()) fail('Enter a name.');
     if (!mayEditGroup(d, g)) fail('You can only change user groups of your own domain.');
     const patch: GroupPatch = {
       ...(g.membershipType || name.trim() === g.name ? {} : { name: name.trim() }),
-      ...(desc === (g.desc ?? '') ? {} : { desc }),
+      ...(desc === textOf(g) ? {} : { desc: role ? descWith(desc, role) : desc }),
     };
     if (Object.keys(patch).length) await done(people.editGroup(g, patch), 'User group saved');
   };

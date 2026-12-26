@@ -21,5 +21,6 @@
 @import '../parts/account/account.css';
 @import '../parts/brand/brand.css';
 @import '../parts/people/people.css';
+@import '../parts/roles/roles.css';
 @import '../parts/public/public.css';
 @import '../parts/public/chat/chat.css';

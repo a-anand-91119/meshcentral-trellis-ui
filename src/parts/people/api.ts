@@ -50,6 +50,7 @@ export interface Place {
   _id: string;
   name: string;
   meshid?: string;
+  /** Who made this device group. */ creatorid?: string;
   conn?: number;
   links?: Links;
 }

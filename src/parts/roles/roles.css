@@ -1,0 +1,320 @@
+/* Roles: what each may do, who has them, and where */
+.roles-matrix {
+  overflow: hidden;
+}
+.roles-scroll {
+  overflow-x: auto;
+}
+.roles-matrix table {
+  min-width: 100%;
+  width: max-content;
+}
+.roles-matrix :is(thead th, td) {
+  text-align: center;
+  min-width: 128px;
+  max-width: 190px;
+  white-space: normal;
+}
+.roles-matrix thead th {
+  position: static;
+  height: auto;
+  padding-block: 10px;
+  vertical-align: top;
+  background: var(--sunk);
+}
+.roles-matrix thead th > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 28px;
+}
+.roles-matrix thead th > div:has(.btn) {
+  padding-left: 28px;
+}
+.roles-matrix thead a {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.roles-matrix thead a:hover {
+  text-decoration: underline;
+}
+.roles-matrix thead .btn {
+  width: 26px;
+  height: 26px;
+}
+.roles-matrix small {
+  display: block;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 400;
+}
+/* The first column stays while the roles scroll past it. */
+.roles-matrix tr > th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 32%;
+  min-width: 230px;
+  max-width: 360px;
+  padding-inline: 16px 10px;
+  text-align: left;
+}
+.roles-matrix tbody th {
+  height: 46px;
+  padding-block: 6px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 450;
+  white-space: normal;
+}
+.roles-matrix tbody td {
+  height: 46px;
+}
+.roles-matrix :is(input, .roles-yes) {
+  vertical-align: middle;
+}
+.roles-yes {
+  color: var(--ok);
+}
+.roles-new {
+  outline: 2px solid var(--live);
+  outline-offset: 2px;
+}
+.roles-matrix .roles-part > * {
+  height: 40px;
+  padding-block: 0;
+  background: var(--sunk);
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.roles-part button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+}
+.roles-part svg {
+  flex: none;
+}
+.roles-matrix tbody > tr:last-child > * {
+  border-bottom: 0;
+}
+.roles-notes {
+  display: grid;
+  gap: 4px;
+  max-width: 88ch;
+  padding-left: 18px;
+  font-size: 13px;
+}
+.roles-other {
+  margin-top: 16px;
+}
+.roles-other h2 {
+  font-size: 16px;
+}
+
+/* Users */
+.roles-list td {
+  height: auto;
+  min-height: 48px;
+  padding-block: 7px;
+}
+.roles-list th:nth-child(2) {
+  width: 26%;
+}
+.roles-list td:nth-child(2) {
+  max-width: 260px;
+}
+.roles-list .people-name > a {
+  white-space: nowrap;
+}
+.people-list.roles-list .roles-cell {
+  width: 44%;
+  white-space: normal;
+}
+.roles-pick {
+  justify-content: space-between;
+  gap: 8px;
+  width: 168px;
+}
+.roles-off {
+  color: var(--warn);
+}
+.roles-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.roles-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 26px;
+  padding: 0 9px;
+  border-radius: 7px;
+  background: var(--pick);
+  font-size: 13px;
+}
+.roles-chip.own {
+  border: 1px solid var(--line-2);
+  background: var(--raise);
+}
+.roles-chip:has(button) {
+  padding-right: 2px;
+}
+.roles-chip button {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink-3);
+}
+.roles-chip button:hover {
+  background: var(--pick);
+  color: var(--ink);
+}
+.roles-add {
+  height: 26px;
+  padding-inline: 7px;
+  font-size: 13px;
+}
+
+/* Dialogs */
+.roles-starts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.roles-starts legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: 500;
+}
+.roles-starts label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.roles-starts label.on {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.roles-starts input {
+  flex: none;
+  margin-top: 3px;
+}
+.roles-starts b {
+  font-weight: 600;
+}
+.roles-starts small {
+  display: block;
+  color: var(--ink-2);
+}
+.roles-gaps {
+  display: grid;
+  gap: 8px;
+  margin: 6px 0 0;
+  list-style: none;
+  font-size: 13px;
+}
+.roles-gaps b {
+  display: block;
+  font-weight: 550;
+}
+.roles-gaps span {
+  color: var(--ink-2);
+}
+.roles-what summary {
+  cursor: pointer;
+  color: var(--ink-2);
+}
+.roles-repair {
+  display: grid;
+  gap: 10px;
+}
+.roles-repair + .roles-repair {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.roles-repair p {
+  font-weight: 500;
+}
+
+/* On a device group */
+.roles-block {
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) minmax(200px, 1fr);
+  gap: 20px;
+  padding: 16px;
+}
+.roles-block + .roles-block {
+  border-top: 1px solid var(--line);
+}
+.roles-block h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.roles-block p {
+  margin: 3px 0 6px;
+}
+.roles-block .textlink {
+  font-size: 13px;
+}
+.roles-block ul {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  list-style: none;
+}
+.roles-block li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+}
+.roles-block li > span:not(.avatar) {
+  flex: 1;
+}
+.roles-block li a {
+  color: var(--ink);
+  font-weight: 500;
+}
+.roles-block li small {
+  display: block;
+}
+@media (max-width: 720px) {
+  .roles-starts,
+  .roles-block {
+    grid-template-columns: 1fr;
+  }
+  .roles-matrix tr > th:first-child {
+    min-width: 168px;
+    width: 168px;
+  }
+  .roles-matrix :is(thead th, td) {
+    min-width: 108px;
+  }
+}

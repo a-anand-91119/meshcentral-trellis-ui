@@ -52,7 +52,7 @@ const sections: [title: string, entries: Entry[]][] = [
     'People',
     [
       ['users', 'Users', Users, () => site('users')],
-      ['users-groups', 'User groups', UsersRound, () => site('userGroups')],
+      ['users-groups', 'Roles and groups', UsersRound, () => site('userGroups')],
     ],
   ],
   [

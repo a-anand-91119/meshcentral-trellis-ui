@@ -1,8 +1,10 @@
-import { userGroups } from '../../data/seed.ts';
+import { people, userGroups } from '../../data/seed.ts';
 import type { Person } from '../../data/types.ts';
 import { RIGHT } from '../../live/core.ts';
 import { get, set } from '../../store.ts';
 import type { SignInRecord } from '../account/api.ts';
+import { linksOf as groupLinks, setLinks as setGroupLinks, shared } from '../groups/sample.ts';
+import { allowedBy, capOf, siteOf } from '../roles/api.ts';
 import {
   FULL,
   isFull,
@@ -24,15 +26,12 @@ const wait = () => new Promise(r => setTimeout(r, 300));
 const day = 86400,
   now = Math.floor(Date.now() / 1000),
   hour = 3600;
-const support =
-  RIGHT.remote | RIGHT.wake | RIGHT.resetOff | RIGHT.commands | RIGHT.notes | RIGHT.chatNotify | RIGHT.details;
 const watchOnly = RIGHT.remote | RIGHT.viewOnly;
-const teamId = (name: string) => `ugrp//${name.toLowerCase().replaceAll(' ', '-')}`;
+const teamId = (name: string) => shared.teams.find(t => t.name === name)!.id;
 
 const more: Record<string, Partial<Account>> = {
   priya: { otpsecret: 1, otphkeys: 1, otpkeys: 1, phone: '+44 20 7946 0110', passchange: now - 41 * day },
   marcus: {
-    siteadmin: 2 | 256 | 512,
     otpsecret: 1,
     otpkeys: 1,
     phone: '+44 20 7946 0127',
@@ -44,8 +43,13 @@ const more: Record<string, Partial<Account>> = {
   sofia: { quota: 50 * 1024 * 1024, passchange: now - 90 * day },
   contractor: { siteadmin: 32 | 64 | 1024, groups: ['agency'], passchange: now - 160 * day },
 };
+/** What the role of somebody makes of the account. */
+const roleFor = (p: Person): Partial<Account> => {
+  const a = p.groups.flatMap(g => allowedBy(shared.teams.find(t => t.name === g)?.desc) ?? [])[0];
+  return a ? { siteadmin: siteOf(a), removeRights: capOf(a) } : {};
+};
 const linksFor = (p: Person): Links => Object.fromEntries(p.groups.map(g => [teamId(g), { rights: 1 }]));
-let accounts: Account[] = get().people.map((p, i) => ({
+let accounts: Account[] = people.map((p, i) => ({
   _id: `user//${p.id}`,
   name: p.id,
   realname: p.name,
@@ -56,22 +60,26 @@ let accounts: Account[] = get().people.map((p, i) => ({
   login: now - p.seen * 60 - hour,
   access: now - p.seen * 60,
   links: linksFor(p),
+  ...roleFor(p),
   ...more[p.id],
 }));
 let groups: UserGroup[] = userGroups.map(g => ({
   _id: teamId(g.name),
   name: g.name,
-  desc: g.desc,
+  desc: shared.teams.find(t => t.name === g.name)?.desc,
   consent: g.name === 'Store leads' ? 8 : 0,
   links: Object.fromEntries(g.members.map(m => [`user//${m}`, { rights: 1 }])),
 }));
-/** Who may do what, by device group or device. */
-const access: Record<string, Links> = {
-  'mesh//g1': { [teamId('Service desk')]: { rights: support }, 'user//priya': { rights: FULL } },
-  'mesh//g2': { [teamId('Warehouse leads')]: { rights: support }, 'user//lena': { rights: watchOnly } },
-  'mesh//g3': { [teamId('Service desk')]: { rights: support }, [teamId('Store leads')]: { rights: watchOnly } },
-  'mesh//g4': { [teamId('Platform team')]: { rights: FULL } },
-  'node//n18': { 'user//lena': { rights: watchOnly } },
+/** Who may do what on single devices. For device groups the sample of parts/groups knows. */
+const onDevice: Record<string, Links> = { 'node//n18': { 'user//lena': { rights: watchOnly } } };
+const access = (place: string): Links =>
+  place.startsWith('mesh/')
+    ? Object.fromEntries(Object.entries(groupLinks(shortId(place))).map(([id, rights]) => [id, { rights }]))
+    : (onDevice[place] ?? {});
+const setAccess = (place: string, links: Links) => {
+  if (place.startsWith('mesh/'))
+    setGroupLinks(shortId(place), Object.fromEntries(Object.entries(links).map(([id, l]) => [id, l!.rights])));
+  else onDevice[place] = links;
 };
 const pictures: Record<string, string> = {},
   notes: Record<string, string> = { 'user//contractor': 'Access until the end of the store refit.' };
@@ -112,6 +120,8 @@ const options: Options = {
 };
 /** The rest of the sample reads people from the store. */
 function publish() {
+  shared.teams = groups.map(g => ({ id: g._id, name: g.name, desc: g.desc ?? '' }));
+  shared.limits = Object.fromEntries(accounts.map(u => [u._id, u.removeRights ?? 0]));
   set(s => ({
     rev: s.rev + 1,
     people: accounts.map((u): Person => {
@@ -139,13 +149,18 @@ const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + 
 
 function data(): PeopleData {
   const s = get(),
-    meshes = s.groups.map(g => ({ _id: `mesh//${g.id}`, name: g.name, links: access[`mesh//${g.id}`] ?? {} })),
+    meshes = s.groups.map(g => ({
+      _id: `mesh//${g.id}`,
+      name: g.name,
+      creatorid: 'user//priya',
+      links: access(`mesh//${g.id}`),
+    })),
     nodes = s.devices.map(n => ({
       _id: `node//${n.id}`,
       name: n.name,
       meshid: `mesh//${n.group}`,
       conn: n.online ? 1 : 0,
-      links: access[`node//${n.id}`] ?? {},
+      links: access(`node//${n.id}`),
     }));
   const reach = (id: string): Links =>
     Object.fromEntries([...meshes, ...nodes].flatMap(p => (p.links[id] ? [[p._id, p.links[id]]] : [])));
@@ -223,6 +238,7 @@ export const sample: PeopleApi = {
     await wait();
     person(u);
     accounts = accounts.filter(x => x._id !== u._id);
+    for (const m of get().groups) setAccess(`mesh//${m.id}`, without(access(`mesh//${m.id}`), u._id));
     groups = groups.map(g => ({ ...g, links: without(g.links, u._id) }));
     publish();
   },
@@ -249,7 +265,11 @@ export const sample: PeopleApi = {
     const from = groups.find(x => x._id === g.clone),
       id = `ugrp//${slug(g.name)}`;
     groups = [...groups, { _id: id, name: g.name, desc: g.desc, links: { ...from?.links } }];
-    if (from) for (const links of Object.values(access)) if (links[from._id]) links[id] = links[from._id];
+    if (from)
+      for (const g of get().groups) {
+        const links = access(`mesh//${g.id}`);
+        if (links[from._id]) setAccess(`mesh//${g.id}`, { ...links, [id]: links[from._id] });
+      }
     publish();
   },
   async editGroup(g, patch) {
@@ -262,6 +282,7 @@ export const sample: PeopleApi = {
     await wait();
     team(g);
     groups = groups.filter(x => x._id !== g._id);
+    for (const m of get().groups) setAccess(`mesh//${m.id}`, without(access(`mesh//${m.id}`), g._id));
     accounts = accounts.map(u => ({ ...u, links: without(u.links, g._id) }));
     publish();
   },
@@ -290,12 +311,12 @@ export const sample: PeopleApi = {
 
   async give(_, place, who, rights) {
     await wait();
-    access[place] = { ...access[place], [who._id]: { rights } };
+    setAccess(place, { ...access(place), [who._id]: { rights } });
     publish();
   },
   async take(_, place, who) {
     await wait();
-    access[place] = without(access[place], who._id);
+    setAccess(place, without(access(place), who._id));
     publish();
   },
   findDevices: async () => data().nodes,

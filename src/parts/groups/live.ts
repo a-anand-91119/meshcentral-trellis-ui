@@ -28,6 +28,7 @@ import {
   type Share,
   type Target,
 } from './api.ts';
+import { textOf } from '../roles/api.ts';
 import { inviteLink, type Place } from './links.ts';
 
 const page = new URLSearchParams(location.search);
@@ -287,7 +288,7 @@ export const live: GroupsApi = {
       ...Object.entries(raw.ugroups).map(([id, g]) => ({
         id,
         name: String(g.name),
-        hint: g.desc ? String(g.desc) : 'User group',
+        hint: textOf(g) || 'User group',
         group: true,
       })),
       ...raw.users.map(u => ({
