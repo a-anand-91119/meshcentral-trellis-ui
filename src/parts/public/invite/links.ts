@@ -53,8 +53,10 @@ export const stores = {
 /** Wrapped, so iOS accepts addresses that name a port. */
 export const pairOnIos = (v: Invitation) => `mc://pair?link=${encodeURIComponent(v.pairing)}`;
 
+export const script = (v: Invitation) =>
+  `meshinstall.ps1?id=${encodeURIComponent(v.mesh).replaceAll("'", '%27')}${flags(v)}${key(v)}&prompt=1`;
 export function powershell(v: Invitation, skipCheck: boolean) {
-  const plain = `irm '${v.site}meshinstall.ps1?id=${encodeURIComponent(v.mesh).replaceAll("'", '%27')}${flags(v)}${key(v)}&prompt=1' | iex`;
+  const plain = `irm '${v.site}${script(v)}' | iex`;
   // Windows PowerShell skips the check only through ServicePointManager, PowerShell 7 only through -SkipCertificateCheck.
   return skipCheck
     ? `& { $PSDefaultParameterValues = @{ 'Invoke-*:SkipCertificateCheck' = $true }; [Net.ServicePointManager]::ServerCertificateValidationCallback = { $true }; try { ${plain} } finally { [Net.ServicePointManager]::ServerCertificateValidationCallback = $null } }`

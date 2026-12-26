@@ -764,6 +764,17 @@ function Editor() {
                 onChange={e => put({ agent: { name: e.target.value } })}
               />
             </Field>
+            <Field
+              label="Windows, for administrators"
+              hint="People should not get used to pasting commands from a page"
+            >
+              <Select
+                label="Windows, for administrators"
+                value={b.invite?.commands === false ? 'Script to download' : 'Command to paste'}
+                options={['Command to paste', 'Script to download']}
+                onChange={x => words('invite', { commands: x === 'Script to download' ? false : undefined })}
+              />
+            </Field>
             <Picture
               wide
               label="Picture"

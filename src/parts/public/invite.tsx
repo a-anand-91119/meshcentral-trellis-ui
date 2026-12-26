@@ -302,7 +302,8 @@ function Windows({ v, me }: P) {
     file = useFile(main.href),
     [skip, setSkip] = useState(false),
     once = v.flags === 1,
-    agent = useBrand().agent?.name ?? 'Mesh Agent';
+    brand = useBrand(),
+    agent = brand.agent?.name ?? 'Mesh Agent';
   return (
     <>
       <h2>
@@ -359,16 +360,29 @@ function Windows({ v, me }: P) {
       <More title="Other versions of Windows">
         <Files list={all.filter(a => a !== main)} />
       </More>
-      <More title="Install with a command">
-        <p>Paste this in PowerShell, opened as administrator, and press Enter.</p>
-        <Command label="PowerShell command" text={l.powershell(v, skip)} />
-        <label className="inv-check">
-          <input type="checkbox" checked={skip} onChange={e => setSkip(e.target.checked)} />
-          <span>
-            Skip the certificate check<small>Not safe. Only for a server you know, on a network you trust.</small>
-          </span>
-        </label>
-      </More>
+      {brand.invite?.commands === false ? (
+        <More title="Script for IT administrators">
+          <p>
+            For installing on many computers. Read the script before you use it. Everybody else needs only the download
+            above.
+          </p>
+          <a className="btn plain" href={at(l.script(v))} download="install.ps1">
+            <Download size={15} aria-hidden />
+            Download the PowerShell script
+          </a>
+        </More>
+      ) : (
+        <More title="Install with a command">
+          <p>Paste this in PowerShell, opened as administrator, and press Enter.</p>
+          <Command label="PowerShell command" text={l.powershell(v, skip)} />
+          <label className="inv-check">
+            <input type="checkbox" checked={skip} onChange={e => setSkip(e.target.checked)} />
+            <span>
+              Skip the certificate check<small>Not safe. Only for a server you know, on a network you trust.</small>
+            </span>
+          </label>
+        </More>
+      )}
     </>
   );
 }

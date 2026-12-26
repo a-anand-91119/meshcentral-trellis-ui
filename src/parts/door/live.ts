@@ -220,16 +220,17 @@ function outside(win: Window): Promise<Result> {
       const html = win.document.documentElement.outerHTML,
         url = win.location.href;
       win.close();
-      done(
-        read({
-          ok: true,
-          status: 200,
-          url,
-          html,
-          vars: pageVars(html),
-          title: new DOMParser().parseFromString(html, 'text/html').title,
-        }),
-      );
+      const r = read({
+        ok: true,
+        status: 200,
+        url,
+        html,
+        vars: pageVars(html),
+        title: new DOMParser().parseFromString(html, 'text/html').title,
+      });
+      // With "rootRedirect" the first page of the server is another one, which says nothing about the sign-in.
+      if (r.is === 'closed') live.look().then(done, fail);
+      else done(r);
     }, 400);
   });
 }

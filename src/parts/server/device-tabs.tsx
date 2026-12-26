@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { Device } from '../../data/types.ts';
-import { base, type Msg } from '../../live/api.ts';
+import type { Msg } from '../../live/api.ts';
 import { withKey } from '../../live/door.ts';
 import { LIVE } from '../../mode.ts';
 import { Button, Panel } from '../../ui/kit.tsx';
@@ -103,7 +103,7 @@ function PluginFrame({
         className="server-frame"
         title={tabId ? 'Plugin' : 'Looking for plugins'}
         sandbox="allow-scripts allow-forms allow-same-origin allow-downloads allow-modals allow-popups"
-        src={withKey(`${base}?node=${encodeURIComponent(tail(device.id))}&viewmode=19&hide=31`)}
+        src={withKey(`login?node=${encodeURIComponent(tail(device.id))}&viewmode=19&hide=31`)}
       />
     </>
   );

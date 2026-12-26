@@ -13,6 +13,7 @@ Full administrators find it in the menu, under **Setup**. You can set:
 - name, line below the name, logos and icons for the light and the dark theme
 - accent colour, corners and font
 - words and pictures of the sign-in, invitation and guest pages, and of the chat
+- whether the invitation page offers Windows administrators a command to paste or a script to download
 - a support link and the footer
 - pictures of devices, names, headings and icons of the main pages
 - extra CSS

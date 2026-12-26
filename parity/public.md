@@ -22,6 +22,7 @@ State is one of: tested, built (with why it was not tested), left out (with the 
 | Windows 64-bit, 32-bit, ARM downloads, `installflags` | tested: addresses equal to stock, 64-bit file downloaded. Not run on Windows |
 | Windows PowerShell command, `installflags`, key, port | tested: equal to stock. Not run on Windows |
 | PowerShell without certificate check | tested: equal to stock. Not run on Windows |
+| Not in the stock page: no command to paste | `invite.commands: false` in `branding.json` offers the script as a file instead. Tested: no command on the page, the file downloads |
 | macOS universal, ARM, Intel downloads | tested: all three download. Not run on a Mac |
 | Linux and BSD install command, uninstall command | tested: equal to stock except for two changes made on purpose. The script only runs after it was downloaded (the stock command also runs an old meshinstall.sh when the download fails), and there is no line break at the end, so pasting does not start it. Run in sh and bash with stand-ins for wget and sudo: download fails, works, no sudo. Not run against a real system |
 | The same when the server asks for no proxy | tested the same way |

@@ -19,6 +19,7 @@ Checked on an unchanged server with a mail, text message and messaging receiver 
 | Locked account | message 110 | tested |
 | Too many tries | `maxInvalidLogin`, message 114 | tested |
 | Access denied by address | message 111, status 401 | built, not testable here: the test server has only one address |
+| `rootRedirect` leading to this interface, and `/login` with `first.js` | [docs/install.md](../docs/install.md#make-it-the-first-page). What the server says about an account still waits at `login` and is read there | tested: signing in and out, a wrong password, device links and chats opened without being signed in, the stock page with `?stock=1`. For a locked account the server's answers were checked, not the page |
 | Maintenance, and the way in for administrators | `maintenanceMode`, `?loginscreen=1` | tested |
 | Login key | `loginKey`, `?key=` on every request | tested, with and without the key |
 | Domains in a subfolder | `/name/next/` | tested |

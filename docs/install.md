@@ -33,6 +33,26 @@ Run the command again after you changed `branding.json`, because the "page not f
 
 To get only MeshCentral's own pages back and keep the interface, run `node server/views/install.mjs /path/to/server --remove` and restart.
 
+## Make it the first page
+
+After the installation the interface is at `/next/`, and the main address opens the stock one. To open this one at the main address, add two settings to the domain in `config.json` and restart:
+
+```json
+"domains": {
+  "": {
+    "rootRedirect": "/next/",
+    "customFiles": { "trellis": { "js": ["../next/first.js"], "scope": ["all"] } }
+  }
+}
+```
+
+- `rootRedirect` sends the main address to the interface. What stands after the `?` comes along, so links to a device in old emails still work. In a domain with a name, write `/<name>/next/`.
+- `customFiles` does the same for `/login`, which browsers remember from the stock interface. If you have `customFiles` already, add this entry to yours. Leave this setting out if you want to keep the stock interface at `/login`.
+
+Agents, invitations, guest links and chats have addresses of their own and do not change.
+
+The stock interface is still there as your way in when something is wrong: `https://your-server/login?stock=1`. To go back, take both settings out and restart. Do that before you remove the interface, or the main address leads nowhere.
+
 ## An address of its own
 
 The interface is at `/next/` of every address your server has. If you want one just for it, such as `next.example.com`:

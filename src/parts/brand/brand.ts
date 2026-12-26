@@ -29,7 +29,14 @@ export interface Brand {
   /** The logo here is for a separate one on this page. The picture stands beside the form, or fills the page. */
   signIn?: { title?: string; text?: string; logo?: string; picture?: string; fullScreen?: boolean };
   /** The page people open to install the agent. */
-  invite?: { title?: string; text?: string; help?: string; picture?: string };
+  invite?: {
+    title?: string;
+    text?: string;
+    help?: string;
+    picture?: string;
+    /** False: people are not asked to paste a command into PowerShell. The script is there as a file instead. */
+    commands?: boolean;
+  };
   /** The page a guest opens from a share link, and the chat window. */
   guest?: { text?: string };
   /** Picture at the top of the chat window, and on the server page. */
@@ -105,6 +112,7 @@ export function clean(v: unknown): Brand {
       text: text(invite.text),
       help: text(invite.help),
       picture: safeUrl(invite.picture, 'image'),
+      commands: typeof invite.commands === 'boolean' ? invite.commands : undefined,
     },
     guest: { text: text(part(b.guest).text) },
     chat: { picture: safeUrl(part(b.chat).picture, 'image') },

@@ -83,7 +83,7 @@ The files go to `/opt/meshcentral/meshcentral-web`. Make sure that this folder i
 
 Restart MeshCentral when the script says so, which is usually only the first time. This ends open remote sessions.
 
-The new interface is now at `https://your-server/next/`. The stock one stays at `https://your-server/`.
+The new interface is now at `https://your-server/next/`. The stock one stays at `https://your-server/`, until you [make this one the first page](docs/install.md#make-it-the-first-page).
 
 | To | Run |
 | --- | --- |

@@ -129,9 +129,19 @@ export interface FetchedPage {
 /** The server's main page for people who are signed in, its sign-in page for others. This address works where the plain one does not:
     with "rootRedirect" or "unknownUserRootRedirect", which may lead to another site, and for administrators during maintenance. */
 const main = 'login?loginscreen=1';
+/** Asks for one of the server's pages. When something is wrong with the account, such as a lock, the server leads to its first page and says there what it is.
+    With "rootRedirect" the first page is another one, often this interface itself. The words then still wait on the sign-in page, so that one is asked once more. */
+async function ask(path: string, init: RequestInit): Promise<Response> {
+  if (!/^login\b/.test(path) || init.redirect) return fetch(withKey(path), init);
+  const r = await fetch(withKey(path), { ...init, redirect: 'manual' });
+  if (r.type !== 'opaqueredirect') return r;
+  return init.method
+    ? fetch(withKey('login'), { ...init, method: undefined, body: undefined })
+    : fetch(withKey(path), init);
+}
 /** Loads one of the server's own pages. `path` is relative to the server's address, for example "agentinvite?c=…". Empty for the main page. */
 export async function fetchPage(path: string, init?: RequestInit): Promise<FetchedPage> {
-  const r = await fetch(withKey(path || main), {
+  const r = await ask(path || main, {
       credentials: 'same-origin',
       cache: 'no-store',
       signal: AbortSignal.timeout(20000),

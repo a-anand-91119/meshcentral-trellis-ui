@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { readNode } from '../../live/backend.ts';
 import { feature, raw, touched, useRaw } from '../../live/core.ts';
+import { withKey } from '../../live/door.ts';
 import { meshId, nodeId, tail, toDevice, userKey } from '../../live/map.ts';
 import { onPrefs } from '../../live/prefs.ts';
 import { LIVE } from '../../mode.ts';
@@ -132,6 +133,8 @@ const hide = (bits: number) => {
   else delete document.body.dataset.hide;
 };
 const asked = Number(arg('hide')) || 0;
+/** The number of a chat between two accounts. Whoever opens one without being signed in is sent to the first page with it, which may be this interface. */
+const chat = arg('meshmessengerid');
 
 /** Shift and Esc: closes dialogs and sessions, clears the search and goes back to the list, from anywhere. */
 function reset(e: KeyboardEvent) {
@@ -173,6 +176,9 @@ export function useLinks(): boolean {
         x => hide(asked | x.hide),
         () => undefined,
       );
+  }, [link]);
+  useEffect(() => {
+    if (LIVE && chat && link === 'in') location.replace(withKey(`messenger?id=${encodeURIComponent(chat)}`));
   }, [link]);
   useEffect(() => {
     if (link === 'in') follow();
