@@ -4,7 +4,7 @@ import { plural } from '../../format.ts';
 import { RIGHT } from '../../live/core.ts';
 import { openDialog } from '../../store.ts';
 import { Button, confirmFirst, Dialog, Panel, Tag } from '../../ui/kit.tsx';
-import { RightsFields, rightsWords, sideEffects, within } from '../../ui/rights.tsx';
+import { RightsFields, rightsWords, settle, sideEffects, startRights, within } from '../../ui/rights.tsx';
 import { mayAssign, mayManage, roleOfGroup, textOf, type Role } from '../roles/api.ts';
 import { assign, unassign } from '../roles/work.ts';
 import { people } from './index.ts';
@@ -40,7 +40,6 @@ const LIMITS =
   RIGHT.noSoftware |
   RIGHT.noAmt |
   RIGHT.limitEvents;
-const USUAL = RIGHT.remote | RIGHT.wake | RIGHT.resetOff | RIGHT.notes | RIGHT.chatNotify | RIGHT.details;
 const ON_DEVICE = ~(RIGHT.editGroup | RIGHT.manageUsers | RIGHT.manageDevices);
 /** The signed-in account's own rights there. They are the most it can give. */
 const mineOn = (on: On, id: string) => people.rights(on, id) >>> 0;
@@ -130,7 +129,7 @@ function GiveDialog({ who, on }: { who: Account | UserGroup; on: On }) {
   const d = usePeople(),
     kind = kinds[on],
     [picked, setPicked] = useState<string[]>([]),
-    [rights, setRights] = useState<number>(USUAL),
+    [rights, setRights] = useState(() => startRights(FULL)),
     [agreed, setAgreed] = useState(''),
     all = on === 'group' ? d.meshes : d.nodes;
   const places = all
@@ -139,7 +138,7 @@ function GiveDialog({ who, on }: { who: Account | UserGroup; on: On }) {
     nameAt = (id: string) => all.find(p => p._id === id)?.name ?? 'This one';
   // Several places at once: only what may be given on all of them. What is saved is what is ticked, nothing that was hidden meanwhile.
   const mine = picked.reduce((most, id) => (mineOn(on, id) === FULL ? most : most & mineOn(on, id)), FULL) >>> 0,
-    value = (rights & (mine | LIMITS) & (on === 'device' ? ON_DEVICE : FULL)) >>> 0,
+    value = settle(rights & (mine | LIMITS) & (on === 'device' ? ON_DEVICE : FULL)),
     chosen = within(value, mine);
   const plan = picked.map(id => ({ id, rights: within(chosen, mineOn(on, id)) })),
     tighter = plan.filter(p => p.rights !== chosen),

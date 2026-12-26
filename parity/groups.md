@@ -148,6 +148,7 @@ Checked on an unchanged server with one Linux agent and accounts with different 
 | Access to a single device, with the same switches | adddeviceuser | tested with files: refused on that device, desktop still open |
 | "Limit this person" and "Limit this user group": full rights become a list of rights | addmeshuser | tested for both, with the refusals that follow |
 | Starting points: look after devices, desktop only, everything on the devices | addmeshuser | all three tested |
+| Giving access starts with the desktop and the details, everything else is ticked on purpose | addmeshuser | tested as somebody without full rights, by username: stored as shown |
 | Switch for everybody, with a question that names who changes, who is left out and why | addmeshuser, one for each line | tested: full rights and people without remote control stay as they are. An error half way through was not provoked |
 | Off through limits that count on every device (removeRights), with a link to them | shown from the account | tested |
 | Full rights or a feature through a user group are named in the line, because the switch alone does not help then | shown from the groups | tested |
@@ -158,6 +159,7 @@ Checked on an unchanged server with one Linux agent and accounts with different 
 What the server does, version 1.3.3:
 
 - Rights from all ways of access are added up, and so are limits: terminal off in a user group is off for its people even when their own line says on. Run commands, agent console and power are the other way round, one place that gives them is enough. Full rights from any place end every limit except those that count on every device.
+- Somebody whose access has a limit can only be taken out of a device group, or off a device, by a person with full rights there. A person with limits on their account never has full rights, not even in a device group they made. They can still take away the single rights. Tested, and the form says so.
 - A limit counts for the next session. One that is open goes on.
 - Remote control also opens the network ports of a device through MeshCentral Router, whatever is switched off here.
 - Somebody who may manage devices can move a device to a group of their own, where they have full rights.

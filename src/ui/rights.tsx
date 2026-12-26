@@ -59,12 +59,24 @@ export const sideEffects = (was: number, mine: number) =>
     ? { lost: 0, added: 0 }
     : { lost: (was & ~mine & ~limits) >>> 0, added: (mine & ~was & limits) >>> 0 };
 /** Clears what has no meaning on its own: limits without remote control, limited input in a view only session, guest links that could not be made. */
-function settle(n: number): number {
+export function settle(n: number): number {
   if (!(n & RIGHT.remote)) n &= ~(remoteLimits | RIGHT.guestSharing);
   if (n & RIGHT.viewOnly) n &= ~RIGHT.limitedInput;
   if (n & RIGHT.limitedInput) n &= ~RIGHT.guestSharing;
   return n >>> 0;
 }
+
+/** Where giving access starts: the desktop and the details. Everything else is added on purpose. */
+const START =
+  RIGHT.remote |
+  RIGHT.details |
+  RIGHT.noTerminal |
+  RIGHT.noFiles |
+  RIGHT.noRegistry |
+  RIGHT.noSoftware |
+  RIGHT.noAmt |
+  RIGHT.limitEvents;
+export const startRights = (mine: number) => settle(within(START, mine));
 
 /** `mine` are the rights of the person choosing. They can only pass on what they hold. `was` are the rights before an edit: only full administrators may lift a limit. */
 export function RightsFields({
@@ -138,6 +150,9 @@ export function RightsFields({
       {!all && (
         <p className="muted">
           You can only give rights you have yourself. Your own limits apply to the people you add.
+          {!was && (v | forced) & limits
+            ? ' Once somebody has a limit, only a person with full rights here can take their access away again.'
+            : ''}
           {was & limits ? ' Limits that are already set can only be lifted by somebody with full rights.' : ''}
         </p>
       )}

@@ -232,6 +232,19 @@ async function roles() {
     await shows('the device group knows the new permission', part.getByText('Desktop, terminal, details'));
     await shows('and the people', part.getByRole('link', { name: 'Eirik Dahl' }));
 
+    await go('group-g1-manage');
+    at = 'giving access starts with the desktop and the details';
+    await button('Add').click();
+    const ticked = await dialog
+      .locator('.ticks input:checked')
+      .evaluateAll(l => l.map(x => x.parentElement.textContent).join(', '));
+    if (
+      ticked !==
+      'Remote control, See device details, No terminal, No files, No registry, No software list, No Intel AMT, Only their own events'
+    )
+      bad.push(`roles: giving access starts with ${ticked}`);
+    await button('Cancel', dialog).click();
+
     await go('users');
     await pick('Store leads', row(/Lena Vos/).getByRole('button', { name: /^Role of Lena Vos/ }));
     await button('Give role', dialog).click();

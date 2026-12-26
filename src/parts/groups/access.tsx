@@ -3,7 +3,7 @@ import { ArrowLeft, Search, UserPlus, Users } from 'lucide-react';
 import { allows, FULL, RIGHT, useRaw } from '../../live/core.ts';
 import { openDialog, toast } from '../../store.ts';
 import { Avatar, Button, confirmFirst, Dialog, IconButton, Tag } from '../../ui/kit.tsx';
-import { RightsFields, rightsWords, sideEffects, within } from '../../ui/rights.tsx';
+import { RightsFields, rightsWords, sideEffects, startRights, within } from '../../ui/rights.tsx';
 import type { Member, Target } from './api.ts';
 import { done, fail, Tick } from './bits.tsx';
 import { groups } from './service.ts';
@@ -18,7 +18,6 @@ const LIMIT_BITS =
   RIGHT.noSoftware |
   RIGHT.noAmt |
   RIGHT.limitEvents;
-const start = RIGHT.remote | RIGHT.wake | RIGHT.resetOff | RIGHT.notes | RIGHT.chatNotify | RIGHT.details;
 const level = (on: Target) => ('group' in on ? 'group' : 'device');
 const people = (n: number) => (n === 1 ? 'Access saved' : `Access saved for ${n}`);
 /** The server lets nobody change their own entry, and only full administrators may touch other full administrators or lift limits. */
@@ -130,7 +129,7 @@ const split = (picked: string[]) => ({
 export function AddPeopleDialog({ group }: { group: string }) {
   const g = useRaw(() => groups.info(group)),
     [picked, setPicked] = useState<string[]>([]),
-    [rights, setRights] = useState(() => within(start, g?.rights ?? 0));
+    [rights, setRights] = useState(() => startRights(g?.rights ?? 0));
   if (!g) return null;
   return (
     <Dialog
@@ -394,7 +393,7 @@ export function AccessDialog({ deviceId }: { deviceId: string }) {
             icon={UserPlus}
             onClick={() => {
               setPicked([]);
-              setRights(within(start, mine));
+              setRights(startRights(mine));
               setView('add');
             }}
           >
