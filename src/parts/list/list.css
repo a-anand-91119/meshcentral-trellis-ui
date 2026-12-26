@@ -680,9 +680,6 @@ body[data-hide~='16'] :is(.side, .shade, .strip .burger),
 body[data-hide~='32'] .strip .dtab {
   display: none;
 }
-body[data-hide~='4'] .app-footer + .foot {
-  margin-top: auto;
-}
 body[data-hide~='32'] .strip:has(.dtab) {
   padding-block: 0;
   border-bottom: 0;

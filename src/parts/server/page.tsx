@@ -5,7 +5,6 @@ import { useRaw } from '../../live/core.ts';
 import { go, toast, useStore } from '../../store.ts';
 import { Button, Empty, PageHead, Panel, Tabs } from '../../ui/kit.tsx';
 import { safeUrl, useBrand } from '../brand/brand.ts';
-import { usePageWords } from '../brand/logo.tsx';
 import { run } from './bits.tsx';
 import { ServerConsole } from './console.tsx';
 import { Features } from './features.tsx';
@@ -24,13 +23,6 @@ export function ServerPage({ tab }: { tab: string }) {
     about = useRaw(server.about),
     version = useStore(s => s.server.version),
     picture = safeUrl(useBrand().server?.picture, 'image');
-  const words = usePageWords(
-    'server',
-    'Server',
-    [LIVE ? about.name : 'Sample server', version && `MeshCentral ${version}`, `interface ${VERSION}`]
-      .filter(Boolean)
-      .join(', '),
-  );
   useEffect(() => {
     if (ready && may.trace) collectTrace();
   }, [ready, may.trace]);
@@ -50,7 +42,13 @@ export function ServerPage({ tab }: { tab: string }) {
     <div className={`page server-page ${tall ? 'tight' : ''}`}>
       <div className="server-head">
         {picture && <img src={picture} alt="" />}
-        <PageHead title={words.title} sub={words.sub} />
+        <PageHead
+          page="server"
+          title="Server"
+          sub={[LIVE ? about.name : 'Sample server', version && `MeshCentral ${version}`, `interface ${VERSION}`]
+            .filter(Boolean)
+            .join(', ')}
+        />
       </div>
       {ready && may.page && <Tabs label="Server sections" tabs={tabs} value={tab} onChange={t => go(`server-${t}`)} />}
       {failed && (

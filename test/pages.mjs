@@ -1,5 +1,5 @@
 /* Opens every page of the sample version in a browser, on a desktop and on a phone. A page fails when it breaks, is empty, scrolls
-   sideways, or asks for anything outside this computer.
+   sideways, or asks for anything outside this computer. Then it uses the menu.
      npm run build && npm run test:pages            once before: npx playwright install chromium */
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -24,7 +24,7 @@ const inside = {
     events: ['Events'],
     files: ['Files'],
     users: ['Users', 'People'],
-    'users-groups': ['Users', 'User groups'],
+    'users-groups': ['User groups', 'User groups'],
     'user-priya': ['Priya Raman', 'Overview'],
     'user-priya-access': ['Priya Raman', 'Access'],
     recordings: ['Recordings'],
@@ -120,12 +120,82 @@ async function look(name, options, work) {
   await context.close();
 }
 
+/** What the menu shows, what it remembers, and that its number is the one on the pages. */
+async function menu() {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } }),
+    page = await context.newPage();
+  page.setDefaultTimeout(5000);
+  const is = (what, got, want) => {
+      if (JSON.stringify(got) !== JSON.stringify(want))
+        bad.push(`menu, ${what}: ${JSON.stringify(got)} and not ${JSON.stringify(want)}`);
+    },
+    side = page.locator('.side'),
+    names = part => side.getByRole('navigation', { name: part }).locator('a > span').allInnerTexts(),
+    here = async want => {
+      await side
+        .locator(`[aria-current=page][href='${want}']`)
+        .waitFor()
+        .catch(() => undefined);
+      return side.locator('[aria-current=page]').getAttribute('href');
+    },
+    fold = part => side.getByRole('button', { name: part, exact: true }).click();
+  try {
+    await page.goto(home);
+    await side.getByRole('link', { name: /^Health/ }).waitFor();
+    is('daily pages', await names('Main'), ['Devices', 'Health', 'Scripts', 'Files']);
+    is('People', await names('People'), ['Users', 'User groups']);
+    is('What happened', await names('What happened'), ['Events', 'Recordings', 'Reports']);
+    is('Setup', await names('Setup'), ['Alerts', 'Branding', 'Server']);
+    is('groups', (await names('Device groups')).length, 5);
+
+    const count = await side.locator('.side-count').innerText();
+    await page.getByText(`${count} need attention`).click();
+    await page.getByText(`${count} of 25`, { exact: true }).waitFor();
+    await page.evaluate(() => void (location.hash = 'health'));
+    is('number on the page Health', await page.locator('.health-tile b').first().innerText(), count);
+
+    for (const [address, entry] of [
+      ['device-n1-overview', '#devices'],
+      ['usergroup-1', '#users-groups'],
+      ['player-r1', '#recordings'],
+      ['group-g2', '#group-g2'],
+      ['server-trace', '#server'],
+    ]) {
+      await page.evaluate(h => void (location.hash = h), address);
+      is(`entry of #${address}`, await here(entry), entry);
+    }
+    const [entry, middle] = [
+      await side.locator('[aria-current=page]').boundingBox(),
+      await side.locator('.side-mid').boundingBox(),
+    ];
+    is('the open entry is in view', entry.y + entry.height <= middle.y + middle.height, true);
+
+    await fold('Setup');
+    await fold('People');
+    await page.reload();
+    await side.getByRole('link', { name: 'Events' }).waitFor();
+    is('a folded part keeps the open page', await names('Setup'), ['Server']);
+    is('a folded part stays folded', await names('People'), []);
+
+    await page.getByRole('button', { name: 'Collapse menu' }).click();
+    await page.reload();
+    await page.getByRole('button', { name: 'Expand menu' }).waitFor();
+    is('collapsed it still has every page', await side.locator('.side-mid a').count(), 17);
+    await side.getByRole('link', { name: 'Users' }).click();
+    is('a click in the collapsed menu', await here('#users'), '#users');
+  } catch (e) {
+    bad.push(`menu: ${e.message.split('\n')[0]}`);
+  }
+  await context.close();
+}
+
 const sizes = {
   desktop: { viewport: { width: 1440, height: 900 }, colorScheme: 'light' },
   phone: { viewport: { width: 390, height: 844 }, colorScheme: 'dark', hasTouch: true, isMobile: true },
 };
-await Promise.all(
-  Object.entries(sizes).flatMap(([name, options]) => [
+await Promise.all([
+  menu(),
+  ...Object.entries(sizes).flatMap(([name, options]) => [
     look(name, options, page => [
       ['start', () => page.goto(home)],
       ...Object.entries(inside).map(([r, words]) => [
@@ -136,7 +206,7 @@ await Promise.all(
     ]),
     look(name, options, page => outside.map(p => [`?page=${p}`, () => page.goto(`${home}?page=${p}`)])),
   ]),
-);
+]);
 await browser.close();
 await server.close();
 console.log(

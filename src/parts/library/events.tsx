@@ -316,7 +316,7 @@ function LogDialog({ device }: { device: string }) {
 }
 export const Events = () => (
   <div className="page">
-    <PageHead title="Events" sub="Activity from people and devices" />
+    <PageHead page="events" title="Events" sub="Activity from people and devices" />
     <Panel flush>
       <EventList tools />
     </Panel>

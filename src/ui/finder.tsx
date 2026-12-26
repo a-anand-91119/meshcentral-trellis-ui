@@ -17,6 +17,7 @@ export function Finder() {
     ['Files', 'files'],
     ['Scripts', 'scripts'],
     ['Users', 'users'],
+    ['User groups', 'users-groups'],
     ['Recordings', 'recordings'],
     ['Reports', 'reports'],
     ['Alerts', 'alerts'],

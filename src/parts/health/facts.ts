@@ -128,11 +128,7 @@ function firewall(n: Msg, win: boolean): Answer {
 }
 const updates = (n: Msg, win: boolean): Answer => {
   const w = win ? n.wsc?.autoUpdate : undefined;
-  return w === 'OK'
-    ? 'ok'
-    : w === 'PROBLEM' || w === 'WARNING'
-      ? { text: 'Windows Update needs attention' }
-      : undefined;
+  return w === 'OK' ? 'ok' : w === 'PROBLEM' || w === 'WARNING' ? { text: 'Check Windows Update' } : undefined;
 };
 function restart(n: Msg): Answer {
   const why = [

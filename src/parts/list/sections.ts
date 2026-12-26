@@ -1,7 +1,6 @@
 /* Adapted from MeshCentral (https://github.com/Ylianst/MeshCentral), Apache License 2.0. Order, sections and filters follow the stock page. */
 import type { Msg } from '../../live/api.ts';
 import type { Row } from './api.ts';
-import { issues } from '../../filter.ts';
 import { inSession, POWER } from './words.ts';
 
 /** `key` is what the stock page writes down for a folded section. */
@@ -107,8 +106,12 @@ function group<K>(rows: Row[], keys: (r: Row) => K[]) {
   return m;
 }
 
-/** The stock page's filters by number. 9 is ours. */
-export function passes(filter: number, starred: ReadonlySet<string>): (r: Row) => boolean {
+/** The stock page's filters by number. 9 is ours, `bad` answers it. */
+export function passes(
+  filter: number,
+  starred: ReadonlySet<string>,
+  bad: (id: string) => boolean,
+): (r: Row) => boolean {
   switch (filter) {
     case 1:
       return r => online(r.n) || r.n.mtype === 3;
@@ -127,7 +130,7 @@ export function passes(filter: number, starred: ReadonlySet<string>): (r: Row) =
     case 8:
       return r => !r.n.tags?.length;
     case 9:
-      return r => issues(r.d).length > 0;
+      return r => bad(r.d.id);
   }
   return () => true;
 }

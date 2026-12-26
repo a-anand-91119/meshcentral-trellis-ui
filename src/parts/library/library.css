@@ -122,7 +122,10 @@
   width: 90px;
 }
 .library-events .events td:last-child {
-  width: 110px;
+  width: 150px;
+}
+.library-events .events td:last-child a {
+  margin-right: 0;
 }
 @container (max-width:650px) {
   .library-event-summary {

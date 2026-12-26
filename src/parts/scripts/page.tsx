@@ -12,6 +12,7 @@ export function ScriptsPage({ tab }: { tab: string }) {
   return (
     <div className="page scripts-page">
       <PageHead
+        page="scripts"
         title="Scripts"
         sub={
           at === 'texts'

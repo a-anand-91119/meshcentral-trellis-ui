@@ -1,40 +1,19 @@
-import { Suspense, lazy, useEffect, useRef, useSyncExternalStore } from 'react';
-import {
-  Activity,
-  BellRing,
-  CircleHelp,
-  FileChartColumn,
-  Film,
-  Folder,
-  HeartPulse,
-  Monitor,
-  PanelLeft,
-  ScrollText,
-  Search,
-  Server,
-  Users,
-  type LucideIcon,
-} from 'lucide-react';
-import { signOut } from './live/backend.ts';
-import { feature, fullAdmin, site, useRaw } from './live/core.ts';
+import { lazy, useEffect, useRef, useSyncExternalStore } from 'react';
+import { site, useRaw } from './live/core.ts';
 import { LIVE } from './mode.ts';
-import { go, openDialog, set, setTheme, useStore } from './store.ts';
+import { go, set, useStore } from './store.ts';
 import { usePageTitle } from './parts/brand/title.ts';
-import { AppFooter, Logo, Mark } from './parts/brand/logo.tsx';
-import { useBrand } from './parts/brand/brand.ts';
-import { canSignOut, loginKey, mainVars } from './live/door.ts';
-import { Duties, fixedTheme, useDates } from './parts/account/duties.tsx';
+import { Duties, useDates } from './parts/account/duties.tsx';
 import { Idle } from './parts/door/idle.tsx';
-import { account } from './parts/account/index.ts';
 import { mustAddStep } from './parts/account/steps.ts';
 import { Devices } from './pages/devices.tsx';
 import { fetchOne, useLinks } from './parts/list/links.ts';
 import { opened, restore } from './parts/list/recent.ts';
 import { Finder } from './ui/finder.tsx';
 import { Guard } from './ui/guard.tsx';
-import { Bell } from './ui/bell.tsx';
+import { Sidebar } from './ui/sidebar.tsx';
 import { Strip } from './ui/strip.tsx';
-import { Avatar, IconButton, Menu, Tabs } from './ui/kit.tsx';
+import { Tabs } from './ui/kit.tsx';
 import { fetchTerminal } from './viewers/later.tsx';
 
 /* Each area loads when it is first opened. A fault in one stays in that one. */
@@ -60,7 +39,6 @@ const Allowed = lazy(() => import('./parts/groups/allowed.tsx').then(m => ({ def
 const GroupSettings = lazy(() => import('./parts/groups/page.tsx').then(m => ({ default: m.GroupSettings })));
 const ServerPage = lazy(() => import('./parts/server/page.tsx').then(m => ({ default: m.ServerPage })));
 const Account = lazy(() => import('./parts/account/page.tsx').then(m => ({ default: m.Account })));
-const MyNotes = lazy(() => import('./parts/account/notes.tsx').then(m => ({ default: m.MyNotes })));
 const Gate = lazy(() => import('./parts/account/gate.tsx').then(m => ({ default: m.Gate })));
 const Branding = lazy(() => import('./parts/brand/page.tsx').then(m => ({ default: m.Branding })));
 
@@ -72,166 +50,6 @@ const useRoute = () =>
     },
     () => location.hash.slice(1) || 'devices',
   );
-
-const nav: [id: string, label: string, icon: LucideIcon, allowed: () => boolean][] = [
-  ['devices', 'Devices', Monitor, () => true],
-  ['health', 'Health', HeartPulse, () => true],
-  ['events', 'Events', Activity, () => true],
-  ['files', 'Files', Folder, () => site('files')],
-  ['scripts', 'Scripts', ScrollText, () => true],
-  ['users', 'Users', Users, () => site('users') || site('userGroups')],
-  ['recordings', 'Recordings', Film, () => site('recordings') && feature(0x08000000)],
-  ['reports', 'Reports', FileChartColumn, () => site('users') || site('allEvents')],
-  ['alerts', 'Alerts', BellRing, () => !site('lockSettings')],
-  [
-    'server',
-    'Server',
-    Server,
-    () =>
-      (fullAdmin() || site('backup') || site('restore') || site('update')) &&
-      (mainVars.serverFeatures == null || (Number(mainVars.serverFeatures) & 64) !== 0),
-  ],
-];
-/** The pages this account may open. Sample mode shows them all. */
-export const useNav = () => {
-  const words = useBrand().pages;
-  return useRaw(() =>
-    nav
-      .filter(n => !LIVE || n[3]())
-      .map(([id, label, Icon]) => ({ id, label: words?.[id]?.title ?? label, Icon, picture: words?.[id]?.icon })),
-  );
-};
-
-function Sidebar({ page, arg }: { page: string; arg: string }) {
-  const { groups, devices, navOpen, navSlim, theme, me, server } = useStore(s => s),
-    nav = useNav();
-  const at =
-    page === 'device'
-      ? 'devices'
-      : page === 'user'
-        ? 'users'
-        : page === 'usergroup'
-          ? 'users'
-          : page === 'player'
-            ? 'recordings'
-            : page === 'branding'
-              ? 'server'
-              : page;
-  return (
-    <>
-      <div className={`shade ${navOpen ? 'on' : ''}`} onClick={() => set({ navOpen: false })} />
-      <aside className={`side ${navOpen ? 'open' : ''} ${navSlim ? 'slim' : ''}`}>
-        <div className="brand">
-          {navSlim && !navOpen ? <Mark /> : <Logo height={30} />}
-          <IconButton
-            icon={PanelLeft}
-            label={navSlim ? 'Expand menu' : 'Collapse menu'}
-            onClick={() => (navOpen ? set({ navOpen: false }) : set({ navSlim: !navSlim }))}
-          />
-        </div>
-        <button
-          type="button"
-          className="find"
-          onClick={() => set({ finder: true, navOpen: false })}
-          aria-label="Find anything"
-        >
-          <Search size={15} />
-          <span>Find anything</span>
-          <kbd>{/Mac/.test(navigator.userAgent) ? '⌘K' : 'Ctrl K'}</kbd>
-        </button>
-        <nav aria-label="Main">
-          {nav.map(({ id, label, Icon, picture }) => (
-            <a
-              key={id}
-              href={`#${id}`}
-              aria-current={at === id ? 'page' : undefined}
-              title={navSlim ? label : undefined}
-            >
-              {picture ? <img src={picture} alt="" className="nav-pic" /> : <Icon size={17} aria-hidden />}
-              <span>{label}</span>
-            </a>
-          ))}
-        </nav>
-        <nav aria-label="Device groups" className="groups">
-          <h2>Device groups</h2>
-          {groups.map(g => {
-            const list = devices.filter(d => d.group === g.id),
-              help = list.some(d => d.help);
-            return (
-              <a
-                key={g.id}
-                href={`#group-${g.id}`}
-                aria-current={page === 'group' && arg === g.id ? 'page' : undefined}
-              >
-                <span className="clip">{g.name}</span>
-                {help && <CircleHelp size={14} className="help" aria-label="Help requested" />}
-                <small className="num">
-                  {list.filter(d => d.online).length}/{list.length}
-                </small>
-              </a>
-            );
-          })}
-        </nav>
-        {!navSlim && <AppFooter />}
-        <div className="foot">
-          <Menu
-            className="me"
-            label="Your account"
-            width={220}
-            items={[
-              ...(LIVE && fixedTheme()
-                ? []
-                : [
-                    { title: 'Theme' },
-                    ...(['auto', 'light', 'dark'] as const).map(t => ({
-                      label: t[0].toUpperCase() + t.slice(1),
-                      checked: theme === t,
-                      run: () => setTheme(t),
-                    })),
-                    'line' as const,
-                  ]),
-              { label: 'Account settings', run: () => go('account') },
-              {
-                label: 'My notes',
-                run: () =>
-                  openDialog(
-                    <Suspense fallback={null}>
-                      <MyNotes />
-                    </Suspense>,
-                  ),
-              },
-              {
-                label: 'Terms and privacy',
-                run: () =>
-                  void open(
-                    `?page=terms${loginKey ? `&key=${encodeURIComponent(loginKey)}` : ''}`,
-                    '_blank',
-                    'noopener',
-                  ),
-              },
-              ...(!LIVE || fullAdmin() ? [{ label: 'Branding', run: () => go('branding') }] : []),
-              ...(LIVE
-                ? canSignOut()
-                  ? [{ label: 'Sign out', run: () => void signOut() }]
-                  : []
-                : [
-                    { label: 'Sign-in page', run: () => go('login') },
-                    { label: 'Guest page', run: () => go('guest-n1') },
-                  ]),
-            ]}
-          >
-            <Avatar name={me.name} src={account.use().picture} />
-            <span>
-              <b>{me.name}</b>
-              <small className="clip">{server.name}</small>
-            </span>
-          </Menu>
-          <Bell />
-        </div>
-      </aside>
-    </>
-  );
-}
 
 export function App() {
   const route = useRoute(),

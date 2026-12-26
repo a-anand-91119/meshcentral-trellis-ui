@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { backend, type PowerDay } from '../../backend.ts';
 import type { Device } from '../../data/types.ts';
-import { issues } from '../../filter.ts';
+import { useProblems } from '../health/problems.ts';
 import { dateTime, gb, hours, plural } from '../../format.ts';
 import { LIVE } from '../../mode.ts';
 import { openDevice, openDialog, set, useStore } from '../../store.ts';
@@ -227,7 +227,10 @@ function Usage({ d, hidden }: { d: Device; hidden: boolean }) {
 
 export function Overview({ d, i, hidden }: { d: Device; i: Info; hidden: boolean }) {
   const group = useStore(s => s.groups.find(g => g.id === d.group)),
-    bad = issues(d).filter(x => x !== 'Help requested'),
+    bad = useProblems()
+      .of(d.id)
+      .filter(f => f.kind !== 'help')
+      .map(f => f.text),
     { may } = i,
     tab = (t: Info['tabs'][number]) => i.tabs.includes(t);
   useEffect(() => {

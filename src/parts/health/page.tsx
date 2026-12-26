@@ -12,6 +12,7 @@ export function HealthPage({ tab }: { tab: string }) {
   return (
     <div className="page health-page">
       <PageHead
+        page="health"
         title="Health"
         sub={
           at === 'programs'

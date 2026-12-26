@@ -8,13 +8,13 @@ What `config.json` sets applies by itself, on every page: title and second title
 
 ![Branding with a live preview](screenshots/branding.png)
 
-Full administrators open it from the menu under their name. You can set:
+Full administrators find it in the menu, under **Setup**. You can set:
 
 - name, line below the name, logos and icons for the light and the dark theme
 - accent colour, corners and font
 - words and pictures of the sign-in, invitation and guest pages, and of the chat
 - a support link and the footer
-- pictures of devices, names and icons of the main pages
+- pictures of devices, names, headings and icons of the main pages
 - extra CSS
 
 Everything you leave empty stays as the server has it. Your own logo, icon or colour also replaces the server's other versions of it, such as a separate sign-in logo.

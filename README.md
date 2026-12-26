@@ -94,7 +94,7 @@ More about this, such as several domains, an address of its own and what to do w
 
 ## Make it yours
 
-Title, logo, texts and colours from your MeshCentral `config.json` are used without any work. To go further, sign in as a full administrator and open **Branding** from the menu under your name. You see every change at once, only in your browser. **Download file** then gives you one `branding.json`. Put it next to `index.html` in `meshcentral-web/public/next/`, and everybody has it after a reload. The stock interface keeps its own looks.
+Title, logo, texts and colours from your MeshCentral `config.json` are used without any work. To go further, sign in as a full administrator and open **Branding** in the menu, under **Setup**. You see every change at once, only in your browser. **Download file** then gives you one `branding.json`. Put it next to `index.html` in `meshcentral-web/public/next/`, and everybody has it after a reload. The stock interface keeps its own looks.
 
 Everything you can set, and how it fits with `config.json`, is in [docs/branding.md](docs/branding.md).
 

@@ -126,6 +126,7 @@ export function Recordings() {
   return (
     <div className="page">
       <PageHead
+        page="recordings"
         title="Recordings"
         sub={
           all.length

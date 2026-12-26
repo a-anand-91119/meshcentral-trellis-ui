@@ -1,12 +1,12 @@
 import { memo, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronDown, MoreHorizontal, Star } from 'lucide-react';
-import { issues } from '../../filter.ts';
 import { IconButton, Status } from '../../ui/kit.tsx';
 import type { Row } from './api.ts';
 import { nameOf } from './columns.tsx';
 import type { Section } from './sections.ts';
 import { Battery, Marks, PickAll, useNear, type TableEvents } from './table.tsx';
 import { DeviceIcon } from '../brand/device.tsx';
+import type { Problems } from '../health/problems.ts';
 
 type On = Pick<TableEvents, 'open' | 'mark' | 'menu' | 'pick' | 'star' | 'fold' | 'sectionMenu'>;
 const Card = memo(function Card({
@@ -16,6 +16,7 @@ const Card = memo(function Card({
   star,
   live,
   near,
+  bad,
   on,
 }: {
   r: Row;
@@ -24,10 +25,11 @@ const Card = memo(function Card({
   star: boolean;
   live: boolean;
   near: boolean;
+  /** The worst of its problems. */
+  bad?: string;
   on: On;
 }) {
-  const name = nameOf(r, real),
-    bad = issues(r.d)[0];
+  const name = nameOf(r, real);
   if (!near)
     return (
       <div role="listitem" className="card list-card">
@@ -90,6 +92,7 @@ interface Props {
   picked: ReadonlySet<string>;
   starred: ReadonlySet<string>;
   live: ReadonlySet<string>;
+  problems: Problems;
   on: On;
 }
 const HIGH = 56,
@@ -103,6 +106,7 @@ function Block({
   picked,
   starred,
   live,
+  problems,
   on,
 }: Props & { rows: Row[]; wide: number; first: boolean }) {
   const [ref, near] = useNear(first),
@@ -123,6 +127,7 @@ function Block({
           star={starred.has(r.d.id)}
           live={live.has(r.d.id)}
           near={near}
+          bad={problems.of(r.d.id)[0]?.text}
           on={on}
         />
       ))}

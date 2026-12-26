@@ -206,7 +206,7 @@ export function Reports() {
   ];
   return (
     <div className="page">
-      <PageHead title="Reports" sub="Sessions, traffic, sign-ins and database records" />
+      <PageHead page="reports" title="Reports" sub="Sessions, traffic, sign-ins and database records" />
       <Panel flush>
         <div className="library-tools library-options">
           <Field label="Report">

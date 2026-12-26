@@ -725,7 +725,8 @@ export function UsersPage({ tab }: { tab?: string }) {
   return (
     <div className="page people-page">
       <PageHead
-        title="Users"
+        page={at === 'people' ? 'users' : 'users-groups'}
+        title={at === 'people' ? 'Users' : 'User groups'}
         sub={
           at === 'people'
             ? `${plural(d.users.length, 'account')}, ${here} signed in now`

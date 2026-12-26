@@ -59,13 +59,15 @@ const corners = [
 const pages: [string, string][] = [
   ['devices', 'Devices'],
   ['health', 'Health'],
-  ['events', 'Events'],
-  ['files', 'Files'],
   ['scripts', 'Scripts'],
+  ['files', 'Files'],
   ['users', 'Users'],
+  ['users-groups', 'User groups'],
+  ['events', 'Events'],
   ['recordings', 'Recordings'],
   ['reports', 'Reports'],
   ['alerts', 'Alerts'],
+  ['branding', 'Branding'],
   ['server', 'Server'],
 ];
 const kinds = ['Desktop', 'Laptop', 'Phone', 'Server', 'Storage', 'Router', 'Small board', 'Virtual machine'];
@@ -480,7 +482,7 @@ function Editor() {
 
   return (
     <div className="page brand-page">
-      <PageHead title="Branding" sub="Your name, logo, colours and words, in one file">
+      <PageHead page="branding" title="Branding" sub="Your name, logo, colours and words, in one file">
         <Button icon={FolderOpen} onClick={() => file.current?.click()}>
           Open a file
         </Button>{' '}

@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { CircleHelp, Lock, TriangleAlert } from 'lucide-react';
 import type { Msg } from '../../live/api.ts';
-import { issues } from '../../filter.ts';
 import { ago, dateTime, since } from '../../format.ts';
 import { TagList } from '../device/actions.tsx';
 import { agentName } from '../groups/api.ts';
+import type { Problems } from '../health/problems.ts';
 import type { Row } from './api.ts';
 import { list } from './index.ts';
 import { Links, linkText } from './routes.tsx';
@@ -13,6 +13,7 @@ import { POWER } from './words.ts';
 /** What a cell needs besides its row. Changes seldom, so rows are only drawn again when their own device changes. */
 export interface About {
   longUsers: boolean;
+  problems: Problems;
 }
 export interface Column {
   id: string;
@@ -129,14 +130,18 @@ export const COLUMNS: Column[] = [
     label: 'Needs attention',
     short: 'Attention',
     width: 176,
-    text: r => issues(r.d).join(', '),
-    cell: ({ d }) => {
-      const bad = issues(d);
+    text: (r, a) =>
+      a.problems
+        .of(r.d.id)
+        .map(f => f.text)
+        .join(', '),
+    cell: ({ d }, a) => {
+      const bad = a.problems.of(d.id);
       return bad.length ? (
-        <span className={`issue ${/off|full|Help/.test(bad[0]) ? 'bad' : 'warn'}`} title={bad.join(', ')}>
+        <span className={`issue ${bad[0].bad ? 'bad' : 'warn'}`} title={bad.map(f => f.text).join(', ')}>
           {d.help ? <CircleHelp size={14} aria-hidden /> : <TriangleAlert size={14} aria-hidden />}
           <span className="clip">
-            {bad[0]}
+            {bad[0].text}
             {bad.length > 1 && ` +${bad.length - 1}`}
           </span>
         </span>

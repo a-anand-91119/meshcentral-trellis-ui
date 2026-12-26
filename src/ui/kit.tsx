@@ -12,6 +12,7 @@ import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Command, Copy, Smartphone, Terminal, X, type LucideIcon } from 'lucide-react';
 import type { Device, Os } from '../data/types.ts';
 import { closeDialog, openDialog, toast } from '../store.ts';
+import { useBrand } from '../parts/brand/brand.ts';
 import { copyText } from './copy.ts';
 import { askWhile } from './leave.ts';
 
@@ -536,12 +537,25 @@ export function Facts({ rows }: { rows: [string, ReactNode][] }) {
     </dl>
   );
 }
-export function PageHead({ title, sub, children }: { title: string; sub?: ReactNode; children?: ReactNode }) {
+/** `page` is the name of a main page. Its heading and line may be replaced on the Branding page. */
+export function PageHead({
+  page = '',
+  title,
+  sub,
+  children,
+}: {
+  page?: string;
+  title: string;
+  sub?: ReactNode;
+  children?: ReactNode;
+}) {
+  const own = useBrand().pages?.[page],
+    line = own?.text ?? sub;
   return (
     <header className="page-head">
       <div>
-        <h1>{title}</h1>
-        {sub && <p>{sub}</p>}
+        <h1>{own?.title ?? title}</h1>
+        {line && <p>{line}</p>}
       </div>
       <div className="row">{children}</div>
     </header>

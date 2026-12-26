@@ -31,5 +31,5 @@ Source: https://docs.meshcentral.com/meshcentral/customization/ and `meshcentral
 | `meshcentral-web/public/images/icons256-N-1.png` | Device pictures in place of the system's sign | applies by itself, see parity/list.md |
 | `meshcentral-web/public/favicon.ico` | Icon, when no `pwaLogo` is set | applies by itself |
 | `meshcentral-web/views` | Overrides of the standard pages do not affect this interface | |
-| Own sidebar icons ("Customize UI" in the stock menu: upload or address per icon, up to 10 MB, kept in that one browser) | Names and pictures of the main pages on the Branding page. They are part of `branding.json`, so everyone sees them | for everyone instead of one browser |
+| Own sidebar icons ("Customize UI" in the stock menu: upload or address per icon, up to 10 MB, kept in that one browser) | Names, headings and pictures of the main pages on the Branding page. They are part of `branding.json`, so everyone sees them | for everyone instead of one browser |
 | Several domains | Each domain's own settings apply at its address, for example `/customer/next/`. What is remembered in the browser is kept apart for each | tested with two domains with different names, pictures, footers and themes, and a new account in the second. Also a separate `branding.json` for the second, with its own copy of the interface in `meshcentral-web-<domain>/public/next/` |

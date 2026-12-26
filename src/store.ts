@@ -52,7 +52,6 @@ export interface State {
   toasts: Toast[];
   theme: Theme;
   navOpen: boolean;
-  navSlim: boolean;
   finder: boolean;
 }
 
@@ -90,7 +89,6 @@ let state: State = {
   toasts: [],
   theme: kept(FIXED) || ownTheme(),
   navOpen: false,
-  navSlim: false,
   finder: false,
 };
 const listeners = new Set<() => void>();

@@ -40,7 +40,7 @@ export function MyFiles() {
     return <Empty icon={Folder} title="Server files are unavailable for this account" />;
   return (
     <div className="page tight">
-      <PageHead title="Files" sub="Stored on the server and ready to send to devices" />
+      <PageHead page="files" title="Files" sub="Stored on the server and ready to send to devices" />
       {quota && (
         <Meter label="Storage" value={quota.used / quota.max} text={`${bytes(quota.used)} of ${bytes(quota.max)}`} />
       )}

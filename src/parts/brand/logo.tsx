@@ -111,8 +111,3 @@ export function AppFooter() {
     </footer>
   ) : null;
 }
-/** The heading and line of a main page, in your words where branding.json has them. */
-export function usePageWords(id: string, title: string, sub?: React.ReactNode) {
-  const p = useBrand().pages?.[id];
-  return { title: p?.title ?? title, sub: p?.text ?? sub };
-}

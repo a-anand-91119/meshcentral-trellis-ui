@@ -26,7 +26,7 @@ import {
   TableProperties,
   X,
 } from 'lucide-react';
-import { issues, forServer, matcher } from '../filter.ts';
+import { forServer, matcher } from '../filter.ts';
 import { plural } from '../format.ts';
 import { groupRights, raw, useRaw } from '../live/core.ts';
 import { meshId, tail } from '../live/map.ts';
@@ -57,6 +57,7 @@ import { useKeys } from '../parts/list/keys.ts';
 import { openRow, rowItems, starAll, still } from '../parts/list/open.tsx';
 import { learnRelay } from '../parts/list/routes.tsx';
 import { RouterDialog } from '../parts/list/router.tsx';
+import { useProblems } from '../parts/health/problems.ts';
 import { inView, passes, sectionsOf } from '../parts/list/sections.ts';
 import {
   FILTERS,
@@ -146,6 +147,7 @@ export function Devices({ group }: { group?: string }) {
     );
   const inGroup = useMemo(() => (group ? rows.filter(r => r.d.group === group) : rows), [rows, group]);
   const { bothNames, groupNames, longUsers } = flags,
+    problems = useProblems(),
     byServer = !!page?.filter;
   const found = useMemo(() => {
     const match = matcher(late, {
@@ -156,9 +158,9 @@ export function Devices({ group }: { group?: string }) {
         realNames: real,
         byServer,
       }),
-      pass = passes(filter, starred);
+      pass = passes(filter, starred, id => problems.of(id).length > 0);
     return inGroup.filter(r => match(r.n) && pass(r));
-  }, [inGroup, late, filter, starred, real, bothNames, groupNames, byServer, meshes]);
+  }, [inGroup, late, filter, starred, problems, real, bothNames, groupNames, byServer, meshes]);
   const plain = !late.trim() && filter === 0;
   const sections = useMemo(
     () =>
@@ -173,7 +175,7 @@ export function Devices({ group }: { group?: string }) {
   // Rights decide which buttons a row has, so rows are drawn again when they change.
   const me = useRaw(() => raw.me),
     rights = useRaw(() => groups.map(g => groupRights(meshId(g.id))).join()),
-    about = useMemo<About>(() => ({ longUsers }), [longUsers, me, rights]);
+    about = useMemo<About>(() => ({ longUsers, problems }), [longUsers, problems, me, rights]);
   const cols = useMemo(() => {
       const need = sort === 5 ? 'lastseen' : sort === 6 ? 'lastbootuptime' : '';
       return need && !chosenCols.includes(need) ? [...chosenCols, need] : chosenCols;
@@ -378,7 +380,7 @@ export function Devices({ group }: { group?: string }) {
 
   const all = inGroup.length,
     up = inGroup.filter(r => r.d.online || r.n.mtype === 3).length,
-    attention = useMemo(() => inGroup.filter(r => issues(r.d).length).length, [inGroup]),
+    attention = useMemo(() => inGroup.filter(r => problems.of(r.d.id).length).length, [inGroup, problems]),
     shown = group ? groups.find(g => g.id === group) : undefined;
   const addTo = useRaw(openGroups),
     mayAdd = addTo.length > 0 && (!group || addTo.some(g => g.id === group)),
@@ -475,6 +477,7 @@ export function Devices({ group }: { group?: string }) {
         picked={picked}
         starred={starred}
         live={live}
+        problems={problems}
         folded={shut}
         everyone={everyone}
         on={on}
@@ -518,6 +521,7 @@ export function Devices({ group }: { group?: string }) {
   return (
     <div className="page list-page">
       <PageHead
+        page={group ? undefined : 'devices'}
         title={shown?.name ?? 'Devices'}
         sub={
           shown?.desc ? (

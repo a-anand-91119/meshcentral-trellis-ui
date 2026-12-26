@@ -1,5 +1,4 @@
 /* Adapted from MeshCentral (https://github.com/Ylianst/MeshCentral), Apache License 2.0. */
-import type { Device } from './data/types.ts';
 import type { Msg } from './live/api.ts';
 
 /** What the search needs to know besides the records themselves. */
@@ -120,15 +119,3 @@ export function forServer(query: string): string {
   const q = query.toLowerCase().trim();
   return /[:,!]/.test(q) || /\s(or|and)\s/.test(q) ? '' : q.slice(0, 128);
 }
-
-export const issues = (d: Device): string[] =>
-  [
-    d.help && 'Help requested',
-    d.antivirus === 'off' && 'Antivirus is off',
-    d.antivirus === 'out of date' && 'Antivirus is out of date',
-    d.firewall === 'off' && 'Firewall is off',
-    d.rebootPending ? 'Restart pending' : d.updates === 'pending' && 'Updates pending',
-    d.disks.some(x => x.used > 0.9) && 'Disk almost full',
-    (d.cpuLoad ?? 0) > 85 && 'High processor load',
-    d.battery !== undefined && d.battery < 10 && 'Battery is low',
-  ].filter((x): x is string => !!x);

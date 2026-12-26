@@ -33,7 +33,7 @@ Stock sources: views/default3.handlebars (list 5304 to 6660, export 7639 to 7760
 | S2 | Server settings: match both names (features2 0x8000), match group names (0x10000000) | Same | tested in the same comparison |
 | S3 | Search kept (`_search`), `filter` in the address, clear button | Same, and links made here carry the text of the search. The address filter is applied once the settings of the account are open | tested, also on a first visit that starts with signing in |
 | S4 | Search help | Help beside the box, each example can be clicked | tested |
-| S5 | Filter: all, online, sessions, starred, Intel AMT, offline, help requested, tagged, untagged | Same rules, plus needs attention. Local and relayed devices are under online, and also under offline while they have no connection | tested, local devices with invented records |
+| S5 | Filter: all, online, sessions, starred, Intel AMT, offline, help requested, tagged, untagged | Same rules, plus needs attention, which follows the rules of the page Health (H1). Local and relayed devices are under online, and also under offline while they have no connection | tested, local devices with invented records |
 | S6 | Paging with `maxDeviceView`: page buttons, total, name search on the server after 400 ms | Same. Open devices stay open when the page changes. Until the server has answered, nothing in the list can be used; a failed search says so and can be tried again | tested, the failed search with an invented answer |
 | S7 | Match count badge | Count beside the box | tested |
 | **Selection and actions** | | | |
@@ -104,6 +104,7 @@ The page Health (`#health-attention`, `#health-programs`). It only uses messages
 | H8 | Actions for chosen devices, open a device, CSV | The same actions as in the device list | tested up to the open dialog. The actions themselves are tested in the device list. CSV tested |
 | H9 | Find a program on all devices, a group or a tag: program, version, publisher, devices for each version. Also the devices without it, and those that gave no answer with the reason | `software` with `installedapps` (and `installedstoreapps` on Windows, if wanted), four devices at a time, with progress and stop. Lists read in the last 10 minutes are used again for the next name | tested with two Linux devices that had different versions, one that was connected but silent (given up after 60 s), offline devices, an account without the right, CSV, and the way to the software page of the device. Store apps in the sample only |
 | H10 | Servers that hand out devices in pages (`maxDeviceView`) | The page says which devices it knows about and has buttons for the other pages | tested with 2 devices to a page |
+| H11 | The menu: daily pages, device groups, then People, What happened and Setup. Each part folds, the whole menu collapses, and this browser remembers both for each account. More than eight groups can be searched. A number says how many devices need attention, the same as in the device list and on the page Health; it is left out when the server hands out devices in pages | Rights of the account decide what is in it, as before. Parts without an entry are left out | tested with a full administrator, an account that manages users and one without rights. More than eight groups in sample mode |
 
 ## Notes
 

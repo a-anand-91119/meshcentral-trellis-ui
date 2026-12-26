@@ -332,7 +332,11 @@ export function AlertsPage() {
   const taken = [...places, ...extra].flatMap(p => ('device' in p.on ? [p.on.device] : []));
   return (
     <div className="page alerts-page">
-      <PageHead title="Alerts" sub="What this server tells you about devices, and where. Only for your account." />
+      <PageHead
+        page="alerts"
+        title="Alerts"
+        sub="What this server tells you about devices, and where. Only for your account."
+      />
       {(locked || me.locked) && (
         <div className="account-note plain" role="status">
           <p>
