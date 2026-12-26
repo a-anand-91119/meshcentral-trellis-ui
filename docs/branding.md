@@ -42,6 +42,8 @@ You can also write `branding.json` yourself. Every field is optional, and a mist
 }
 ```
 
+`address` is not about looks: it names the one address the interface is used at, see [install.md](install.md#an-address-of-its-own). The Branding page keeps it as it is on the server, and does not take it from a file you open.
+
 Pictures can be addresses, files next to `branding.json`, or embedded as `data:image/…`.
 
 ## Special cases

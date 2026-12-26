@@ -409,7 +409,11 @@ function Editor() {
   useEffect(() => {
     published().then(setLive, () => undefined);
   }, []);
-  const now = useMemo(() => clean({ ...b, support, footer: { ...b.footer, links } }), [b, links, support]),
+  // The address is kept as it is on the server. One in somebody else's file would send everybody to their server.
+  const now = useMemo(
+      () => clean({ ...b, support, footer: { ...b.footer, links }, address: live.address }),
+      [b, links, support, live.address],
+    ),
     changed = !same(now, live);
   // What is typed shows on the whole interface at once, in this browser only.
   useEffect(() => {

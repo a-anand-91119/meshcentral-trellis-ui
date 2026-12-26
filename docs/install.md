@@ -48,6 +48,14 @@ The interface is at `/next/` of every address your server has. If you want one j
 
 3. Open `https://next.example.com/next/`. If you have a reverse proxy, it can send `/` there.
 
+To use the interface only there, write that address into [`branding.json`](branding.md#the-file):
+
+```json
+{ "address": "https://next.example.com" }
+```
+
+Whoever opens `/next/` at another address of the server is then sent to the same page at this one. The stock interface and the pages your customers open stay where they are.
+
 People sign in to each address separately. Agents and invitation links go on using the main address, the `cert` name in `config.json`.
 
 ## Several domains on one server

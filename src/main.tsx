@@ -29,6 +29,7 @@ if (LIVE && !page) {
   else void boot();
 }
 if (!page && (!LIVE || wasIn())) fetchApp();
-await loadBrand();
-if (LIVE && page) openPrefs('guest');
-createRoot(document.getElementById('root')!).render(page ? <PublicPage page={page} /> : <Root />);
+if (await loadBrand()) {
+  if (LIVE && page) openPrefs('guest');
+  createRoot(document.getElementById('root')!).render(page ? <PublicPage page={page} /> : <Root />);
+}

@@ -1,5 +1,6 @@
 import { LIVE, place } from '../../mode.ts';
 import { get, watch } from '../../store.ts';
+import { moved } from './address.ts';
 import { apply, clean, draft, inherit, published, type Brand } from './brand.ts';
 import { readServer } from './server.ts';
 
@@ -25,10 +26,20 @@ const standing = () =>
     if (get().link !== 'starting') soon();
     setTimeout(done, 5000);
   });
-/** Runs before anything is drawn, so nobody sees another brand flash by. The server's own looks are remembered from the last visit and checked again each time. */
-export async function loadBrand() {
+/** Runs before anything is drawn, so nobody sees another brand flash by. The server's own looks are remembered from the last visit and checked again each time.
+    False when the interface has an address of its own and the browser is on its way there. */
+export async function loadBrand(): Promise<boolean> {
   const last = LIVE ? remembered() : null,
-    file = published().catch((): Brand => ({}));
+    file = published().catch((): Brand => ({})),
+    // The pages for customers belong to the server's main address and stay there.
+    leaves = file.then(b => {
+      const to =
+        LIVE && import.meta.env.PROD && !document.querySelector('meta[name="mesh-page"]')
+          ? moved(b.address, location.href)
+          : undefined;
+      if (to) location.replace(to);
+      return !!to;
+    });
   if (LIVE) {
     const front = new Promise<void>(shown => {
       (last ? standing() : Promise.resolve())
@@ -54,5 +65,7 @@ export async function loadBrand() {
     if (last) inherit(last);
     else await Promise.race([front, new Promise(r => setTimeout(r, 3000))]);
   }
+  if (await leaves) return false;
   apply(draft.get() ?? (await file));
+  return true;
 }

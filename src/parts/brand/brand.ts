@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { place } from '../../mode.ts';
+import { site } from './address.ts';
 
 /* Your name, logo, colours and words. They come from two places: what the server's own config.json sets (server.ts) applies by itself,
    and branding.json next to the app replaces or adds to it. Every field is optional. */
@@ -44,6 +45,8 @@ export interface Brand {
   pages?: Record<string, { title?: string; text?: string; icon?: string }>;
   /** Extra style rules, added last. */
   css?: string;
+  /** The only address the interface is used at, such as "https://next.example.com", when the server has several. Opened at another one, it goes there. */
+  address?: string;
 }
 
 /** Lets through web, mail and phone addresses, addresses on this server and embedded pictures or fonts. Nothing that runs code. */
@@ -129,6 +132,7 @@ export function clean(v: unknown): Brand {
       ]),
     ),
     css: typeof b.css === 'string' ? b.css.slice(0, 20000) : undefined,
+    address: site(b.address),
   };
   return prune(out) ?? {};
 }
