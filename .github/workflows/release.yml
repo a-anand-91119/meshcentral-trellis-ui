@@ -1,0 +1,37 @@
+# A tag such as v0.1.0 publishes a release with the built interface, ready for a server.
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: The tag has to be the version of the code
+        run: test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run check
+      - name: Pack
+        run: |
+          mkdir trellis-for-meshcentral
+          cp -R server dist-live LICENSE trellis-for-meshcentral/
+          tar -czf trellis-for-meshcentral.tar.gz trellis-for-meshcentral
+          sha256sum trellis-for-meshcentral.tar.gz | tee trellis-for-meshcentral.tar.gz.sha256
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          awk -v start="## ${GITHUB_REF_NAME#v} " 'index($0, start) == 1 { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > notes.md
+          grep -q . notes.md
+          gh release create "$GITHUB_REF_NAME" trellis-for-meshcentral.tar.gz trellis-for-meshcentral.tar.gz.sha256 \
+            --verify-tag --title "Trellis for MeshCentral ${GITHUB_REF_NAME#v}" --notes-file notes.md

@@ -54,12 +54,15 @@ Then run `npm run live`, open <http://127.0.0.1:5181> and sign in with your Mesh
 
 ## Install it on your server
 
-Build it, on the server or on your own computer:
+Get the ready-made package of the [newest release](https://github.com/a-anand-91119/meshcentral-trellis-ui/releases/latest):
 
 ```sh
-npm ci
-npm run build:live
+curl -LO https://github.com/a-anand-91119/meshcentral-trellis-ui/releases/latest/download/trellis-for-meshcentral.tar.gz
+tar -xzf trellis-for-meshcentral.tar.gz
+cd trellis-for-meshcentral
 ```
+
+Or build it yourself in a copy of this repository, with `npm ci` and `npm run build:live`. Both give you the folders `server` and `dist-live`, and the commands below work in either place.
 
 **MeshCentral installed with npm.** Give the folder that holds `node_modules/meshcentral` and `meshcentral-data`:
 
@@ -67,7 +70,7 @@ npm run build:live
 node server/install.mjs /path/to/server
 ```
 
-If you built it on another computer, copy the folders `server` and `dist-live` over and run the command there.
+If they are on another computer, copy the folders `server` and `dist-live` over and run the command there.
 
 **MeshCentral in the official container.** Replace `meshcentral` with the name of your container:
 
@@ -133,7 +136,7 @@ Follow this when somebody asks you to install this interface on a MeshCentral se
 1. Check the tools and the server. All of it only reads.
 
    ```sh
-   node --version                          # 22.18 or newer where you build
+   node --version                          # 18.17 or newer to install, 22.18 or newer to build
    ls /path/to/server/meshcentral-data/config.json
    grep '"version"' /path/to/server/node_modules/meshcentral/package.json      # built for 1.3.3
    curl -sk -o /dev/null -w '%{http_code}\n' https://mesh.example.com/         # 200
@@ -141,11 +144,16 @@ Follow this when somebody asks you to install this interface on a MeshCentral se
 
    In the container the folder is `/opt/meshcentral`, and MeshCentral itself is in `/opt/meshcentral/meshcentral`. With another version than 1.3.3, say so before you go on.
 
-2. Build. `npm run build:live` also checks the types and has to end with `built in …`.
+2. Get the package of the newest release, and compare its checksum.
 
    ```sh
-   npm ci && npm run build:live && test -f dist-live/index.html && echo ready
+   at=https://github.com/a-anand-91119/meshcentral-trellis-ui/releases/latest/download
+   curl -fLO $at/trellis-for-meshcentral.tar.gz && curl -fLO $at/trellis-for-meshcentral.tar.gz.sha256
+   sha256sum -c trellis-for-meshcentral.tar.gz.sha256        # macOS: shasum -a 256 -c
+   tar -xzf trellis-for-meshcentral.tar.gz && cd trellis-for-meshcentral && test -f dist-live/index.html && echo ready
    ```
+
+   To build it from the code instead: `npm ci && npm run build:live` in the repository, which needs Node.js 22.18.
 
 3. Install. Run it as the account that owns the server folder, or as root. Expect `Installed in …/meshcentral-web/public/next.`
 

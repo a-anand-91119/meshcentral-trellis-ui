@@ -43,3 +43,9 @@ npm run check                        # everything the automatic checks run
 5. **No requests to other servers** unless the person turned it on, as for the street map. Fonts, icons and the world map are included. Direct connections (WebRTC) use the servers from MeshCentral's own settings.
 6. **Only invented data** in samples, tests, pictures and issues: `example.com`, and addresses from the ranges for documentation.
 7. If you adapt code from MeshCentral, say so at the top of the file, as the others do.
+
+## Making a release
+
+1. Write what changed in `CHANGELOG.md`, and put the new version and the day there, in `package.json`, `package-lock.json` (`npm install --package-lock-only`) and `CITATION.cff`. A test compares them.
+2. Push that, wait for the checks, then push a tag with the same version: `git tag -a v0.2.0 -m "Trellis for MeshCentral 0.2.0"` and `git push origin v0.2.0`.
+3. GitHub builds the package and publishes the release, see [release.yml](.github/workflows/release.yml).
