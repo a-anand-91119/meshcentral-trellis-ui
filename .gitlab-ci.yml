@@ -1,0 +1,8 @@
+# The checks run on GitHub, see .github/workflows/check.yml. GitLab starts no pipelines, not even its automatic ones.
+workflow:
+  rules:
+    - when: never
+
+# GitLab wants at least one job in this file. It never runs.
+none:
+  script: 'true'
