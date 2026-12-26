@@ -1,5 +1,9 @@
 # Changes
 
+## 0.2.0 (2026-12-26)
+
+- When the interface is the first page of your server, the address bar can show just `https://your-server/`, without `/next/`. Write `"rootRedirect": "/next/index.html"` in `config.json` and restart MeshCentral. Without this change everything stays as it was. See [Make it the first page](https://github.com/a-anand-91119/meshcentral-trellis-ui/blob/main/docs/install.md#make-it-the-first-page).
+
 ## 0.1.0 (2026-12-26)
 
 The first version, built for and tested with MeshCentral 1.3.3.

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import { place } from '../../mode.ts';
-import { site } from './address.ts';
+import { inPlace, place } from '../../mode.ts';
+import { site, urls } from './address.ts';
 
 /* Your name, logo, colours and words. They come from two places: what the server's own config.json sets (server.ts) applies by itself,
    and branding.json next to the app replaces or adds to it. Every field is optional. */
@@ -251,6 +251,17 @@ export function merge(server: Brand, mine: Brand): Brand {
   if (mine.accent) delete s.accentDark;
   return clean({ ...s, ...mine, signIn: { ...s.signIn, ...mine.signIn }, devices: { ...s.devices, ...mine.devices } });
 }
+/** With full addresses. What branding.json names can lie next to it, and the address bar may show another folder. */
+const full = (b: Brand): Brand =>
+  JSON.parse(JSON.stringify(b), (k, v) =>
+    typeof v !== 'string'
+      ? v
+      : k === 'css'
+        ? urls(v, inPlace)
+        : /^(logo|logoDark|icon|iconDark|fontFile|picture|url|[1-8])$/.test(k)
+          ? inPlace(v)
+          : v,
+  );
 let brand: Brand = {},
   mine: Brand = {},
   inherited: Brand = {},
@@ -296,7 +307,7 @@ export const plain = new URLSearchParams(location.search).get('css') === 'off';
 /** Puts a brand on the page: colours, corners, font, tab name and icon. */
 export function apply(own: Brand) {
   mine = own;
-  const b = (brand = merge(inherited, own));
+  const b = (brand = full(merge(inherited, own)));
   const root = document.documentElement.style,
     vars = {
       ...shades(b),
@@ -364,6 +375,6 @@ export const draft = {
 };
 /** What is published for everyone. */
 export async function published(): Promise<Brand> {
-  const r = await fetch('branding.json', { cache: 'no-cache', signal: AbortSignal.timeout(4000) });
+  const r = await fetch(inPlace('branding.json'), { cache: 'no-cache', signal: AbortSignal.timeout(4000) });
   return r.ok && /json/.test(r.headers.get('content-type') ?? '') ? clean(await r.json()) : {};
 }

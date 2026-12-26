@@ -21,10 +21,10 @@ function visit(address, { tab = new Map(), frame = false, opener = null } = {}) 
   return to && new URL(to, u).href;
 }
 
-test('the sign-in page leads to the interface, with everything after it', () => {
-  assert.equal(visit('/login'), 'https://mesh.example.com/next/');
-  assert.equal(visit('/login?key=a&gotonode=b#c'), 'https://mesh.example.com/next/?key=a&gotonode=b#c');
-  assert.equal(visit('/customer/login'), 'https://mesh.example.com/customer/next/');
+test('the sign-in page leads to the main address, with everything after it', () => {
+  assert.equal(visit('/login'), 'https://mesh.example.com/');
+  assert.equal(visit('/login?key=a&gotonode=b#c'), 'https://mesh.example.com/?key=a&gotonode=b#c');
+  assert.equal(visit('/customer/login'), 'https://mesh.example.com/customer/');
 });
 test('other pages, frames and small windows stay', () => {
   for (const x of ['/', '/agentinvite?c=login', '/sharing', '/next/', '/a/b/login']) assert.equal(visit(x), undefined);
@@ -39,5 +39,5 @@ test('the stock page stays open for that tab when asked for', () => {
   const tab = new Map();
   assert.equal(visit('/login?stock=1', { tab }), undefined);
   assert.equal(visit('/login', { tab }), undefined);
-  assert.equal(visit('/login'), 'https://mesh.example.com/next/');
+  assert.equal(visit('/login'), 'https://mesh.example.com/');
 });

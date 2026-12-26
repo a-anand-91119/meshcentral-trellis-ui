@@ -1,11 +1,13 @@
 /* Sign-in and the control channel: one websocket that carries every request, reply and live event. */
 
+import { inPlace } from '../mode.ts';
+
 // MeshCentral's messages are untyped JSON whose shape differs per action, so they are read field by field where they are used.
 export type Msg = Record<string, any>;
 
 /** Where the server's own addresses start: behind the dev proxy, or one folder up when served from meshcentral-web/public/next/.
     The drop-in views point <base> at next/, so the document's base counts, not the address bar. */
-export const base = new URL(import.meta.env.DEV ? '/mesh/' : '../', document.baseURI).href;
+export const base = new URL(import.meta.env.DEV ? '/mesh/' : '../', inPlace('')).href;
 export const wsBase = base.replace(/^http/, 'ws');
 
 /** Servers with "loginKey" set want the key from the page's address on every request. */

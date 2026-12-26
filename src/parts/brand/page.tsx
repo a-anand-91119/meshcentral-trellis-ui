@@ -12,7 +12,7 @@ import {
   TriangleAlert,
   Upload,
 } from 'lucide-react';
-import { LIVE } from '../../mode.ts';
+import { inPlace, LIVE } from '../../mode.ts';
 import { fullAdmin, useRaw } from '../../live/core.ts';
 import { toast } from '../../store.ts';
 import {
@@ -145,7 +145,7 @@ function Picture({
         aria-label={`${value ? 'Replace' : 'Choose'} ${label.toLowerCase()}`}
         onClick={() => pick.current?.click()}
       >
-        {(value ?? from) ? <img src={value ?? from} alt="" /> : <Upload size={16} aria-hidden />}
+        {(value ?? from) ? <img src={inPlace((value ?? from)!)} alt="" /> : <Upload size={16} aria-hidden />}
       </button>
       <div className="grow">
         <b>{label}</b>
@@ -194,7 +194,7 @@ function SmallPicture({
         title={value ? 'Remove this icon' : 'Choose an icon'}
         onClick={() => (value ? onChange(undefined) : pick.current?.click())}
       >
-        {(value ?? from) ? <img src={value ?? from} alt="" /> : <Upload size={14} aria-hidden />}
+        {(value ?? from) ? <img src={inPlace((value ?? from)!)} alt="" /> : <Upload size={14} aria-hidden />}
       </button>
       <input
         ref={pick}
@@ -311,7 +311,7 @@ function Preview({ b, name, theme }: { b: Brand; name: string; theme: 'light' | 
           ? 'brand-plate dark'
           : '';
   const mark = icon ? (
-    <img src={icon} alt="" className="brand-mini-icon" />
+    <img src={inPlace(icon)} alt="" className="brand-mini-icon" />
   ) : (
     <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden>
       <rect width="24" height="24" rx="6" fill="var(--accent)" />
@@ -328,7 +328,11 @@ function Preview({ b, name, theme }: { b: Brand; name: string; theme: 'light' | 
   const head = (h: number) =>
     logo ? (
       <span className={plate}>
-        <img src={logo} alt="" style={{ height: h, maxWidth: '100%', objectFit: 'contain', display: 'block' }} />
+        <img
+          src={inPlace(logo)}
+          alt=""
+          style={{ height: h, maxWidth: '100%', objectFit: 'contain', display: 'block' }}
+        />
       </span>
     ) : (
       <>
@@ -436,7 +440,7 @@ function Editor() {
   const save = async () => {
     setBusy(true);
     try {
-      const r = await fetch('branding.json', {
+      const r = await fetch(inPlace('branding.json'), {
         method: 'PUT',
         body: text,
         headers: { 'content-type': 'application/json' },

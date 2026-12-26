@@ -14,5 +14,6 @@
   } catch {
     if (new URLSearchParams(search).has('stock')) return; // a browser that keeps nothing
   }
-  location.replace(`${folder}next/${search}${hash}`);
+  // That address leads to this interface, see "rootRedirect" there.
+  location.replace(`${folder}${search}${hash}`);
 })();

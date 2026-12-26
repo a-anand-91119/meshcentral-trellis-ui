@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { inPlace } from '../../mode.ts';
 import { contrast } from './brand.ts';
 
 /** On which ground a picture can be seen. Title pictures made for the stock page's dark blue bar are often white. */
@@ -8,7 +9,7 @@ const hex = (r: number, g: number, b: number) => '#' + [r, g, b].map(v => v.toSt
 
 async function look(src: string): Promise<Tone> {
   const img = new Image();
-  img.src = src;
+  img.src = inPlace(src);
   await img.decode();
   const w = 96,
     h = Math.max(8, Math.min(96, Math.round((w * (img.naturalHeight || 24)) / (img.naturalWidth || 96)))),

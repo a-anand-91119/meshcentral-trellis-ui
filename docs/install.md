@@ -40,14 +40,14 @@ After the installation the interface is at `/next/`, and the main address opens 
 ```json
 "domains": {
   "": {
-    "rootRedirect": "/next/",
+    "rootRedirect": "/next/index.html",
     "customFiles": { "trellis": { "js": ["../next/first.js"], "scope": ["all"] } }
   }
 }
 ```
 
-- `rootRedirect` sends the main address to the interface. What stands after the `?` comes along, so links to a device in old emails still work. In a domain with a name, write `/<name>/next/`.
-- `customFiles` does the same for `/login`, which browsers remember from the stock interface. If you have `customFiles` already, add this entry to yours. Leave this setting out if you want to keep the stock interface at `/login`.
+- `rootRedirect` sends the main address to the interface. What stands after the `?` comes along, so links to a device in old emails still work. In a domain with a name, write `/<name>/next/index.html`. The `index.html` tells the interface that it was opened from the main address, and the address bar then shows just `https://your-server/`. With `/next/` alone it shows `https://your-server/next/`. The files stay in the folder `next` either way, because MeshCentral only answers its main address with its own page or with such a redirect.
+- `customFiles` sends `/login`, which browsers remember from the stock interface, to the main address. If you have `customFiles` already, add this entry to yours. Leave this setting out if you want to keep the stock interface at `/login`.
 
 Agents, invitations, guest links and chats have addresses of their own and do not change.
 

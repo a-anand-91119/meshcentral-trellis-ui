@@ -1,6 +1,7 @@
 /* The services for messages are those of MeshCentral. Adapted from MeshCentral (https://github.com/Ylianst/MeshCentral), Apache License 2.0. */
 import { ask, base, listen, send, type Msg } from '../../live/api.ts';
 import { dropPush, refresh, signOut } from '../../live/backend.ts';
+import { inPlace } from '../../mode.ts';
 import {
   deviceRights,
   feature,
@@ -430,7 +431,7 @@ export const live: AccountApi = {
   setLanguage: lang => changed({ action: 'changelang', lang: lang ?? '*' }, me => (me.lang ?? null) === lang),
   async subscribe() {
     const publicKey = raw.server.vapidpublickey as string,
-      reg = await navigator.serviceWorker.register(new URL('push-worker.js', document.baseURI));
+      reg = await navigator.serviceWorker.register(inPlace('push-worker.js'));
     await navigator.serviceWorker.ready;
     const pad = publicKey + '='.repeat((4 - (publicKey.length % 4)) % 4),
       applicationServerKey = Uint8Array.from(atob(pad.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
@@ -454,7 +455,7 @@ export const live: AccountApi = {
     setPref('_push', 'off');
   },
   subscribed: async () => {
-    const s = await (await navigator.serviceWorker?.getRegistration(document.baseURI))?.pushManager.getSubscription();
+    const s = await (await navigator.serviceWorker?.getRegistration(inPlace('')))?.pushManager.getSubscription();
     return !!s && getPref('_push') === s.endpoint;
   },
   async remove(password) {

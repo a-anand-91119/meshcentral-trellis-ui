@@ -1,5 +1,6 @@
 import type { Backend, Proc, Service } from '../backend.ts';
 import type { SessionKind } from '../data/types.ts';
+import { inPlace } from '../mode.ts';
 import { get, set, setSession, toast, updateDevice } from '../store.ts';
 import {
   Halted,
@@ -727,7 +728,7 @@ export async function signOut(why?: string) {
 /** Messages for this account no longer come to this browser. False when the browser did not cancel them. */
 export const dropPush = async () => {
   try {
-    const old = await (await navigator.serviceWorker?.getRegistration(document.baseURI))?.pushManager.getSubscription();
+    const old = await (await navigator.serviceWorker?.getRegistration(inPlace('')))?.pushManager.getSubscription();
     return !old || (await old.unsubscribe());
   } catch {
     return false;
