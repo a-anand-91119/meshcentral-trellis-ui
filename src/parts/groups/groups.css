@@ -1,0 +1,425 @@
+.groups-tick {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+.groups-tick input {
+  margin-top: 3px;
+}
+.groups-wide {
+  flex-basis: 100%;
+}
+.groups-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.groups-file:first-child {
+  border-top: 0;
+}
+.groups-file > div {
+  flex: 1;
+  display: grid;
+}
+.groups-file b {
+  font-weight: 500;
+}
+.groups-file a.btn {
+  text-decoration: none;
+}
+.groups-notify {
+  width: 100%;
+}
+.groups-notify th {
+  white-space: normal;
+}
+.groups-notify :is(th, td):not(:first-child) {
+  text-align: center;
+  width: 24%;
+}
+.groups-split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 18px 24px;
+  align-items: start;
+}
+.groups-picker {
+  display: grid;
+  gap: 10px;
+}
+.groups-picker .tags .tag {
+  border: 0;
+  cursor: pointer;
+}
+.groups-list {
+  display: grid;
+  gap: 1px;
+  max-height: 300px;
+  overflow-y: auto;
+  align-content: start;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 4px;
+}
+.groups-list label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 6px;
+}
+.groups-list label:hover {
+  background: var(--hover);
+}
+.groups-list b {
+  font-weight: 500;
+}
+.groups-list span {
+  overflow-wrap: anywhere;
+}
+.groups-list p {
+  padding: 8px;
+}
+.groups-member {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.groups-member:first-child {
+  border-top: 0;
+}
+.groups-member > div {
+  flex: 1;
+  display: grid;
+  gap: 1px;
+}
+.groups-member small {
+  overflow-wrap: anywhere;
+}
+.groups-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.groups-name a,
+.groups-name b {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.groups-back {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: -8px;
+}
+.groups-indent {
+  margin-left: 14px;
+  padding-left: 14px;
+  border-left: 2px solid var(--line);
+}
+.groups-tabs {
+  margin-inline: -11px;
+  border-bottom: 1px solid var(--line);
+}
+.groups-ticks {
+  display: grid;
+  gap: 8px;
+}
+.groups-phone {
+  display: grid;
+  grid-template-columns: 190px 1fr;
+  gap: 20px;
+  align-items: start;
+}
+.groups-qr {
+  width: 190px;
+  height: 190px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r);
+  background: #fff;
+  border: 1px solid var(--line);
+}
+.groups-phone a.btn {
+  text-decoration: none;
+}
+.groups-bars {
+  list-style: none;
+  display: grid;
+  gap: 1px;
+  margin-inline: -6px;
+}
+.groups-bars :is(button, li > div) {
+  display: grid;
+  grid-template-columns: minmax(90px, 44%) 1fr auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 28px;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  text-align: left;
+}
+.groups-bars button:hover {
+  background: var(--hover);
+}
+.groups-bars button:hover > span:first-child {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.groups-bars .track {
+  height: 8px;
+}
+.groups-bars b {
+  min-width: 22px;
+  text-align: right;
+  font-weight: 500;
+}
+.groups-bars span:first-child {
+  overflow-wrap: anywhere;
+}
+.groups-charts {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+}
+.groups-page .setting > div:first-child {
+  flex: 1;
+}
+.groups-page .setting small {
+  overflow-wrap: anywhere;
+}
+.groups-id {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.groups-id code {
+  overflow-wrap: anywhere;
+}
+.groups-acts {
+  margin-top: 12px;
+}
+.groups-pad {
+  padding: 14px 16px;
+}
+@media (max-width: 600px) {
+  .groups-phone {
+    grid-template-columns: 1fr;
+  }
+}
+.groups-halves {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.groups-split > :last-child {
+  flex: 1;
+}
+.groups-split .stack {
+  gap: 10px;
+}
+.groups-split .ticks {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+}
+@media (min-width: 720px) {
+  .groups-split {
+    grid-template-columns: 5fr 7fr;
+  }
+}
+.groups-pair {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+@media (max-width: 600px) {
+  dialog:has(.groups-tabs) .copyline {
+    flex-wrap: wrap;
+  }
+  dialog:has(.groups-tabs) .copyline code {
+    flex-basis: 100%;
+  }
+  dialog:has(.groups-tabs) .copyline .btn {
+    margin-left: auto;
+  }
+}
+.groups-warn {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--warn);
+  border-radius: var(--r);
+  background: var(--sunk);
+}
+.groups-lead {
+  max-width: 80ch;
+  color: var(--ink-2);
+}
+.groups-allowed {
+  container-type: inline-size;
+}
+.groups-allowed thead :is(th, td) {
+  height: 38px;
+  background: var(--sunk);
+  border-bottom: 1px solid var(--line);
+}
+.groups-allowed :is(td, thead th):not(:first-child) {
+  text-align: center;
+  padding-inline: 6px;
+}
+.groups-allowed thead th:first-child,
+.groups-allowed tbody th {
+  padding-inline: 16px 8px;
+}
+.groups-allowed th button:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.groups-allowed tbody th {
+  position: static;
+  height: auto;
+  min-width: 230px;
+  padding-block: 9px;
+  background: none;
+  color: var(--ink);
+  font-size: 14px;
+  white-space: normal;
+}
+.groups-allowed tbody tr:last-child th {
+  border-bottom: 0;
+}
+.groups-allowed td {
+  position: relative;
+  height: 56px;
+}
+.groups-allowed td small {
+  display: block;
+  white-space: nowrap;
+}
+.groups-allowed input + small {
+  position: absolute;
+  inset: calc(50% + 10px) 0 auto;
+}
+.groups-allowed input {
+  vertical-align: middle;
+}
+.groups-allowed .groups-more {
+  width: 44px;
+  padding-right: 10px;
+}
+.groups-who {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.groups-who > div {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+}
+.groups-who small {
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.groups-who .groups-name {
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  min-height: 26px;
+}
+.groups-hint {
+  color: var(--warn);
+}
+.groups-allowed .groups-dev td {
+  height: 34px;
+  padding-inline: 16px;
+  text-align: left;
+  background: var(--sunk);
+  font-weight: 500;
+}
+@container (max-width: 900px) {
+  .groups-allowed table,
+  .groups-allowed tbody {
+    display: block;
+  }
+  .groups-allowed thead {
+    display: none;
+  }
+  .groups-allowed tbody tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+    gap: 0 18px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .groups-allowed tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .groups-allowed tbody th {
+    grid-column: 1 / -1;
+    min-width: 0;
+    padding: 0 36px 6px 0;
+    border: 0;
+  }
+  .groups-allowed tbody td {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 8px;
+    height: auto;
+    min-height: 36px;
+    padding: 4px 0 !important;
+    border: 0;
+    text-align: left !important;
+  }
+  .groups-allowed tbody td::before {
+    content: attr(data-label);
+    font-size: 13px;
+  }
+  .groups-allowed td input {
+    order: 2;
+  }
+  .groups-allowed input + small {
+    position: static;
+    order: 1;
+    margin-left: auto;
+  }
+  .groups-allowed .groups-more {
+    position: absolute;
+    top: 4px;
+    right: 8px;
+    width: auto;
+  }
+  .groups-allowed .groups-dev {
+    padding: 0;
+  }
+  .groups-allowed .groups-dev td {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    padding: 6px 16px !important;
+  }
+}
+.groups-know {
+  display: grid;
+  gap: 8px;
+  padding-left: 18px;
+  color: var(--ink-2);
+}
+.groups-know b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.groups-out {
+  display: grid;
+  gap: 5px;
+  padding-left: 18px;
+}
+.groups-out b {
+  font-weight: 500;
+}

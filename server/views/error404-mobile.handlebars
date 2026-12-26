@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+{{!-- Adapted from MeshCentral (https://github.com/Ylianst/MeshCentral), Apache License 2.0. --}}
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Page not found</title>
+    <meta name="mesh-page" content="notfound" />
+    <!-- The server allows this page no scripts from the interface, no fonts and no embedded pictures. For your own logo put
+         <img src="{{{domainurl}}}next/logo.svg" alt="Your name" /> in the header, and set the colour of the button in --accent. -->
+    <style nonce="{{{cspNonce}}}">
+      :root { color-scheme: light dark; --bg: #f3f4f4; --panel: #fff; --ink: #141618; --ink-2: #51575c; --line: #e3e5e6; --mark: #fcf0d8; --mark-ink: #935600; --accent: #141618; --on-accent: #fff; }
+      @media (prefers-color-scheme: dark) { :root { --bg: #0f1112; --panel: #17191b; --ink: #eceeef; --ink-2: #aab0b5; --line: #272b2e; --mark: #35280f; --mark-ink: #e3a642; --accent: #eceeef; --on-accent: #17191b; } }
+      * { box-sizing: border-box; margin: 0; }
+      body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; gap: 28px; padding: 22px 20px 32px; background: var(--bg); color: var(--ink); font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+      header { width: 100%; max-width: 680px; min-height: 34px; display: flex; align-items: center; font-weight: 600; } header img { height: 30px; }
+      main { flex: 1; display: grid; place-content: center; width: 100%; max-width: 460px; }
+      section { display: grid; justify-items: center; gap: 14px; padding: 28px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); text-align: center; }
+      .mark { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--mark); color: var(--mark-ink); }
+      h1 { font-size: 22px; line-height: 1.2; letter-spacing: -0.015em; } p { color: var(--ink-2); }
+      a.button { margin-top: 6px; padding: 9px 18px; border-radius: 8px; background: var(--accent); color: var(--on-accent); text-decoration: none; font-weight: 500; }
+      a:focus-visible { outline: 2px solid #1a5cff; outline-offset: 2px; }
+      footer { display: flex; gap: 16px; font-size: 13px; color: var(--ink-2); } footer a { color: inherit; text-underline-offset: 3px; }
+    </style>
+  </head>
+  <body>
+    <header>{{#if title1}}{{title}}{{else}}<img src="{{{domainurl}}}logo.png" alt="{{title}}" />{{/if}}</header>
+    <main>
+      <section>
+        <span class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3M8.5 8.5l5 5M13.5 8.5l-5 5" /></svg></span>
+        <h1>This page does not exist</h1>
+        <p>The link may be old or part of it is missing. Check the address, or ask the person who sent it for a new one.</p>
+        <a class="button" href="{{{domainurl}}}">Go to the start page</a>
+      </section>
+    </main>
+    <footer><a href="{{{domainurl}}}terms">Terms and privacy</a></footer>
+  </body>
+</html>

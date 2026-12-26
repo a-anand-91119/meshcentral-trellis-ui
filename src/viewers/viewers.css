@@ -1,0 +1,313 @@
+/* Files */
+.files-path {
+  display: flex;
+  flex: 1 1 240px;
+  gap: 6px;
+  max-width: 620px;
+}
+.files-path input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+}
+.files-held {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-right: 10px;
+}
+.files-kind {
+  margin-left: 10px;
+  font-size: 12px;
+}
+.files-cut {
+  opacity: 0.55;
+}
+.files-names {
+  overflow-wrap: anywhere;
+}
+.files-text {
+  min-height: 40vh;
+  line-height: 1.5;
+  resize: vertical;
+}
+.fm-list:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.jobs.files-jobs header {
+  gap: 6px;
+}
+.jobs.files-jobs > div {
+  grid-template-columns: minmax(0, 1fr) 140px 84px 28px;
+}
+.jobs.files-jobs .btn.icon {
+  width: 26px;
+  height: 26px;
+}
+@media (max-width: 600px) {
+  .jobs.files-jobs > div {
+    grid-template-columns: minmax(0, 1fr) 60px 74px 40px;
+    gap: 8px;
+    min-height: 32px;
+    height: auto;
+  }
+  .files-kind {
+    display: none;
+  }
+}
+
+/* Desktop */
+.desk-keys {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  resize: none;
+  pointer-events: none;
+  font-size: 16px;
+}
+.desk-pointer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  pointer-events: none;
+  line-height: 0;
+}
+.desk-over {
+  outline: 2px dashed var(--live);
+  outline-offset: -6px;
+}
+.desk-why {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--sunk);
+  color: var(--bad) !important;
+  overflow-wrap: anywhere;
+}
+.desk-who {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+.desk-who button {
+  display: grid;
+  gap: 2px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: none;
+  text-align: left;
+}
+.desk-who button:hover {
+  border-color: var(--ink);
+}
+.desk-who b {
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.desk-who small {
+  color: var(--ink-3);
+}
+.desk-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 40vh;
+  overflow: auto;
+}
+.desk-list li {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 36px;
+  border-bottom: 1px solid var(--line);
+}
+.desk-list .grow {
+  display: grid;
+  min-width: 0;
+}
+.desk-list b {
+  font-weight: 550;
+}
+.desk-list small {
+  color: var(--ink-3);
+}
+.desk-displays {
+  position: relative;
+  width: 100%;
+  max-height: 50vh;
+}
+.desk-displays button {
+  position: absolute;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  background: var(--sunk);
+  overflow: hidden;
+}
+.desk-displays button[aria-pressed='true'] {
+  background: var(--pick);
+  border-color: var(--ink);
+}
+.desk-displays small {
+  color: var(--ink-3);
+}
+.desk-touch {
+  display: flex;
+  gap: 2px;
+  flex: none;
+  padding: 6px 8px;
+  border-top: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.desk-touch .btn {
+  flex: none;
+  min-height: 40px;
+}
+.desk-proc {
+  display: block;
+  max-width: 150px;
+}
+.desk-user {
+  display: block;
+  max-width: 70px;
+}
+.desk-svc {
+  white-space: nowrap;
+}
+.offcard .alt {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.term-title {
+  max-width: 320px;
+}
+.other-view {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* The line under a viewer. Long names give way first, and on a phone it takes a second row rather than running into itself. */
+.viewer .vfoot > span:not(.grow) {
+  flex: none;
+  max-width: 100%;
+}
+.viewer .vfoot > .foot-names {
+  flex: 0 1 auto !important;
+  min-width: 0;
+}
+.viewer .vfoot .clip {
+  display: block;
+}
+@media (max-width: 820px) {
+  .viewer .vfoot {
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 2px 14px;
+    padding-block: 6px;
+  }
+  .viewer .vfoot > .grow {
+    display: none;
+  }
+}
+.vbar .sep + .sep {
+  display: none;
+}
+/* Wide enough for number, name, user, load and the end button without scrolling sideways. */
+.viewer .tools {
+  width: min(370px, 100%);
+}
+.viewer .tools :is(td, th) {
+  padding: 0 4px 0 10px;
+}
+.viewer .tools table {
+  width: 100%;
+}
+
+/* Full screen: the bars lie over the picture and slide away. */
+.viewer.over-full:fullscreen {
+  position: relative;
+}
+.viewer.over-full:fullscreen > :is(.vbar, .vfoot) {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 6;
+  box-shadow: var(--shadow);
+  transition:
+    translate 0.22s ease,
+    visibility 0s;
+}
+.viewer.over-full:fullscreen > .vbar {
+  top: 0;
+}
+.viewer.over-full:fullscreen > .vfoot {
+  bottom: 0;
+}
+.viewer.bars-away:fullscreen > :is(.vbar, .vfoot) {
+  visibility: hidden;
+  box-shadow: none;
+  transition:
+    translate 0.22s ease,
+    visibility 0s 0.22s;
+}
+.viewer.bars-away:fullscreen > .vbar {
+  translate: 0 -100%;
+}
+.viewer.bars-away:fullscreen > .vfoot {
+  translate: 0 100%;
+}
+.full-notes {
+  position: absolute;
+  left: 50%;
+  top: 62px;
+  z-index: 7;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: min(700px, calc(100% - 32px));
+  translate: -50% 0;
+  pointer-events: none;
+}
+.full-notes :is(p, b) {
+  margin: 0;
+  padding: 9px 14px;
+  border-radius: 10px;
+  background: rgb(18 20 21 / 0.9);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+}
+.full-notes b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.full-notes p {
+  text-wrap: balance;
+}
+.full-notes span {
+  white-space: nowrap;
+}
+.full-notes kbd {
+  border-color: rgb(255 255 255 / 0.3);
+  background: rgb(255 255 255 / 0.12);
+  color: inherit;
+}
+.screen.grabbed,
+.screen.grabbed * {
+  cursor: grabbing !important;
+}

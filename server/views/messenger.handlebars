@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+{{!-- Adapted from MeshCentral (https://github.com/Ylianst/MeshCentral), Apache License 2.0. --}}
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="mesh-page" content="messenger" />
+    <title>{{title}}</title>
+    <!-- The server fills these in. The interface reads them as text (src/parts/public/source.ts), so nothing here runs. -->
+    <script type="text/plain" id="mesh-vars">
+      var random = '{{{randomlength}}}';
+      var domainurl = decodeURIComponent('{{{domainurl}}}');
+      var title = decodeURIComponent('{{{extitle}}}');
+      var hide = '{{{hide}}}';
+      var meshMessengerTitle = '{{{meshMessengerTitle}}}';
+      var username = decodeURIComponent('{{{username}}}');
+      var userid = decodeURIComponent('{{{userid}}}');
+      var webrtcconfig = '{{{webrtcconfig}}}';
+    </script>
+    <script>
+      // "next/" is the folder in meshcentral-web/public that holds the interface.
+      (function () {
+        var base = document.createElement('base'), app = document.createElement('script');
+        base.href = decodeURIComponent('{{{domainurl}}}') + 'next/'; document.head.appendChild(base);
+        app.src = 'page.js'; document.head.appendChild(app);
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>This page needs JavaScript. Switch it on in your browser and load the page again.</noscript>
+  </body>
+</html>

@@ -1,0 +1,7 @@
+node_modules
+dist*
+*.local
+.DS_Store
+
+# Made by the Branding page while developing
+public/branding.json

@@ -1,0 +1,404 @@
+/* Users and user groups */
+.people-tabs {
+  border-bottom: 1px solid var(--line);
+  margin-inline: -11px;
+}
+.people-list {
+  overflow: visible;
+}
+.people-list.more {
+  overflow-x: auto;
+}
+.people-list th:nth-child(2) {
+  width: 100%;
+}
+.people-list td:nth-child(2) {
+  max-width: 0;
+} /* lets long names shorten instead of widening the table */
+.people-list.more th:nth-child(2) {
+  width: auto;
+}
+.people-list.more td:nth-child(2) {
+  max-width: none;
+}
+.people-list.more td {
+  white-space: nowrap;
+}
+.people-list.more .dname {
+  min-width: 210px;
+  max-width: 320px;
+}
+.people-list th:first-child {
+  border-top-left-radius: 12px;
+}
+.people-list th:last-child {
+  border-top-right-radius: 12px;
+}
+.people-list td {
+  height: 48px;
+}
+.people-list td:not(:nth-child(2)) {
+  white-space: nowrap;
+}
+.people-list td.check > input,
+.people-list th.check > input {
+  display: block;
+}
+.people-under {
+  display: block;
+}
+.people-rest {
+  display: flex;
+  justify-content: center;
+}
+.people-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 32px;
+  padding-right: 8px;
+}
+.people-list ~ .empty {
+  padding-block: 32px;
+}
+
+.people-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.people-name > :is(a, b) {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.people-name > a {
+  text-decoration: none;
+}
+.people-name > a:hover {
+  text-decoration: underline;
+}
+.people-name > .tag {
+  flex: none;
+  max-width: min(260px, 55vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.people-face {
+  overflow: hidden;
+}
+.people-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.people-face.big {
+  width: 56px;
+  height: 56px;
+  font-size: 20px;
+}
+.people-picture {
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+}
+.people-picture:hover {
+  opacity: 0.85;
+}
+
+.people-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.people-title {
+  flex: 1 1 260px;
+}
+.people-title h1 {
+  overflow-wrap: anywhere;
+}
+.people-title p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+  margin-top: 3px;
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+.people-desc {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.people-page .setting > div:first-child {
+  flex: 1;
+}
+.people-page .setting small {
+  overflow-wrap: anywhere;
+}
+.people-page .setting > .btn {
+  flex: none;
+}
+.people-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.people-inline > code {
+  flex: 0 1 auto;
+  overflow-wrap: anywhere;
+}
+.people-inline > .btn {
+  height: 24px;
+  width: 24px;
+}
+.people-failures {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+.people-failures p {
+  overflow-wrap: anywhere;
+}
+.people-wide {
+  grid-column: 1 / -1;
+}
+.people-notes {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.people-halves {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.people-halves > .stack {
+  gap: 14px;
+}
+
+.people-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.people-row:first-child,
+.panel > header + .people-row {
+  border-top: 0;
+}
+.people-row > div {
+  flex: 1;
+  display: grid;
+  gap: 1px;
+}
+.people-row small {
+  overflow-wrap: anywhere;
+}
+.people-acts {
+  display: flex;
+  flex: none;
+}
+.people-more {
+  margin-top: 10px;
+}
+
+/* Dialogs */
+.people-part {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 14px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.people-part:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.people-part legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  font-weight: 600;
+} /* floated, so it sits below the line */
+.people-part .segmented {
+  justify-self: start;
+}
+.people-sub {
+  font-weight: 500;
+  font-size: 13px;
+}
+.people-tel {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  background: var(--raise);
+}
+.people-crop {
+  display: block;
+  width: 192px;
+  height: 192px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: var(--pick);
+}
+.people-way {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.people-split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 18px 24px;
+  align-items: start;
+}
+.people-split .stack {
+  gap: 10px;
+}
+.people-picker {
+  display: grid;
+  gap: 10px;
+}
+.people-picker .tags .tag {
+  border: 0;
+  cursor: pointer;
+  max-width: 100%;
+}
+.people-options {
+  display: grid;
+  align-content: start;
+  gap: 1px;
+  max-height: 300px;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+.people-options label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 6px;
+}
+.people-options label:hover {
+  background: var(--hover);
+}
+.people-options span {
+  display: grid;
+  overflow-wrap: anywhere;
+}
+.people-options b {
+  font-weight: 500;
+}
+.people-options > p {
+  padding: 8px;
+}
+.people-warn {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--warn);
+  border-radius: var(--r);
+  background: var(--sunk);
+}
+.people-agree {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+.people-help {
+  display: grid;
+  gap: 12px;
+}
+.people-help pre {
+  margin: 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--sunk);
+  font-size: 12px;
+}
+.people-batch {
+  max-height: 340px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+.people-batch td {
+  padding-block: 8px;
+}
+.people-batch td:not(.wrap) {
+  overflow-wrap: anywhere;
+}
+.people-file {
+  width: 100%;
+  color: var(--ink-2);
+}
+.people-file::file-selector-button {
+  height: 34px;
+  margin-right: 12px;
+  padding: 0 12px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  background: var(--raise);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.people-file::file-selector-button:hover {
+  background: var(--hover);
+}
+.people-file:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: var(--r);
+}
+
+@media (min-width: 720px) {
+  .people-split {
+    grid-template-columns: 5fr 7fr;
+  }
+}
+@media (max-width: 600px) {
+  .people-head .row {
+    width: 100%;
+  }
+  .people-row {
+    flex-wrap: wrap;
+  }
+  .people-row > div {
+    flex-basis: 200px;
+  }
+  .people-acts {
+    margin-left: auto;
+  }
+}
+@media (pointer: coarse) {
+  .people-tel {
+    height: 42px;
+    font-size: 16px;
+  }
+}

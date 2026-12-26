@@ -1,0 +1,6 @@
+dist*
+package-lock.json
+*.md
+index.html
+# Templates of the server. A formatter would change what they print.
+server/views/*.handlebars

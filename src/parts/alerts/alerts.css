@@ -1,0 +1,223 @@
+.alerts-part {
+  gap: 10px;
+  container-type: inline-size;
+}
+.alerts-ways {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+@container (max-width: 1060px) {
+  .alerts-ways {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@container (max-width: 560px) {
+  .alerts-ways {
+    grid-template-columns: 1fr;
+  }
+}
+.alerts-way {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.panel.alerts-way > header {
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-height: 0;
+  margin: 0;
+}
+.alerts-way h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.alerts-way h3 svg {
+  color: var(--ink-3);
+  flex: none;
+}
+.alerts-way > .row {
+  margin-top: auto;
+}
+.alerts-text {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.alerts-name {
+  color: var(--ink);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.alerts-wait {
+  color: var(--warn);
+}
+.alerts-told {
+  container-type: inline-size;
+}
+.alerts-pick {
+  display: none;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+}
+.alerts-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.alerts-table :is(td, th):not(:first-child) {
+  text-align: center;
+  padding-inline: 6px;
+}
+.alerts-table thead td {
+  height: 34px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--sunk);
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.alerts-table .alerts-names > * {
+  border-bottom: 0;
+}
+.alerts-names th {
+  color: var(--ink);
+  font-size: 13px;
+}
+.alerts-names .tag {
+  margin-left: 6px;
+}
+.alerts-table input {
+  vertical-align: middle;
+}
+.alerts-table .first {
+  border-left: 1px solid var(--line);
+}
+.alerts-table tbody th {
+  position: static;
+  height: 46px;
+  padding: 6px 16px;
+  background: none;
+  color: var(--ink);
+  font-size: 14px;
+  white-space: normal;
+  min-width: 190px;
+}
+.alerts-table tbody th small {
+  display: block;
+  font-weight: 400;
+}
+.alerts-all small::first-letter {
+  text-transform: uppercase;
+}
+.alerts-table tbody tr:last-child th {
+  border-bottom: 0;
+}
+.alerts-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.alerts-row a {
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+.alerts-row a:hover {
+  text-decoration: underline;
+}
+.alerts-all > * {
+  background: var(--sunk) !important;
+}
+.alerts-head td {
+  height: 32px;
+  font-size: 12px;
+  color: var(--ink-3);
+  text-align: left !important;
+  padding-inline: 16px !important;
+  background: var(--sunk);
+}
+.alerts-clear {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+.alerts-gone {
+  text-align: left !important;
+  font-size: 13px;
+  white-space: normal;
+}
+@container (max-width: 860px) {
+  .alerts-pick {
+    display: block;
+  }
+  .alerts-names {
+    display: none;
+  }
+  .alerts-table thead td,
+  .alerts-table thead th {
+    white-space: normal;
+    height: 40px;
+  }
+  .alerts-table tbody th {
+    min-width: 120px;
+  }
+  .alerts-for {
+    display: none;
+  }
+  .one-web [data-way]:not([data-way='web']),
+  .one-mail [data-way]:not([data-way='mail']),
+  .one-msg [data-way]:is([data-way='web'], [data-way='mail']:not(small)) {
+    display: none;
+  }
+  .alerts-table .first {
+    border-left: 0;
+  }
+}
+.alerts-notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.alerts-list {
+  display: grid;
+  gap: 8px;
+  padding-left: 18px;
+  color: var(--ink-2);
+}
+.alerts-list b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.alerts-notes p + ul {
+  margin-top: 8px;
+}
+.alerts-notes ul + p {
+  margin-top: 10px;
+}
+.alerts-devices {
+  display: grid;
+  gap: 1px;
+  max-height: 320px;
+  overflow-y: auto;
+  align-content: start;
+}
+.alerts-devices .btn {
+  justify-content: space-between;
+  width: 100%;
+  height: auto;
+  min-height: 34px;
+  padding: 6px 10px;
+  white-space: normal;
+  text-align: left;
+}
+.alerts-devices .btn span {
+  overflow-wrap: anywhere;
+}

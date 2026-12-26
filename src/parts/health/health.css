@@ -1,0 +1,303 @@
+/* Health: what is wrong on the devices, and which of them have a program. */
+.health-page > .tabs {
+  flex: none;
+  margin-inline: -11px;
+  border-bottom: 1px solid var(--line);
+}
+.health-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  gap: 8px;
+}
+.health-tile {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  text-align: left;
+}
+.health-tile:hover {
+  border-color: var(--line-2);
+  background: var(--hover);
+}
+.health-tile[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--pick);
+}
+.health-tile > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.health-tile svg {
+  flex: none;
+}
+.health-tile > b {
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.health-tile.none > b {
+  color: var(--ink-3);
+  font-weight: 500;
+}
+.health-about {
+  margin-top: -2px;
+  font-size: 13px;
+}
+.health-progress,
+.health-pages {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.health-pages {
+  gap: 6px;
+}
+:is(.health-progress, .health-pages) > div {
+  flex: 1;
+  display: grid;
+  gap: 7px;
+}
+.health-pages > div {
+  gap: 0;
+}
+.health-pages b {
+  font-weight: 500;
+}
+.health-progress .track i {
+  background: var(--live);
+  transition: width 0.2s;
+}
+.panel.flush:has(> .health-table) {
+  overflow: clip;
+}
+.health-page .health-table td {
+  height: auto;
+  min-height: 42px;
+  padding-block: 9px;
+}
+.health-page .health-table .check input {
+  display: block;
+}
+.health-page .health-table tr.group td {
+  padding: 7px 14px;
+}
+.health-table tr.group b {
+  font-weight: 600;
+}
+.health-table tbody:not(:last-child) tr:last-child td {
+  border-bottom: 1px solid var(--line);
+}
+.health-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.health-name > svg {
+  flex: none;
+  color: var(--ink-3);
+}
+.health-name > div {
+  display: grid;
+  line-height: 1.35;
+}
+.health-name a {
+  font-weight: 500;
+  text-decoration: none;
+}
+.health-name a:hover {
+  text-decoration: underline;
+}
+.health-under {
+  display: none;
+}
+.health-seen {
+  white-space: nowrap;
+}
+.health-line {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+}
+.health-line + .health-line {
+  margin-top: 6px;
+}
+.health-line > .dot {
+  translate: 0 -1px;
+}
+.health-line > span {
+  display: grid;
+  line-height: 1.4;
+}
+.health-line b {
+  font-weight: 500;
+}
+.health-what {
+  overflow-wrap: anywhere;
+}
+.health-unknown {
+  font-size: 13px;
+}
+.health-unknown summary {
+  width: fit-content;
+  cursor: pointer;
+  font-weight: 500;
+}
+.health-unknown ul {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+  list-style: none;
+}
+.health-unknown li {
+  display: grid;
+  gap: 1px;
+}
+.health-unknown li b {
+  font-weight: 500;
+}
+.health-unknown a {
+  text-decoration: none;
+}
+.health-unknown a:hover {
+  text-decoration: underline;
+}
+.panel.health-ask {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+  gap: 12px 14px;
+  align-items: end;
+}
+.health-ask > p {
+  font-size: 13px;
+}
+.health-ask > .toggle {
+  grid-column: 2 / -1;
+  justify-self: end;
+  min-height: 0;
+}
+.health-ask > p:last-child {
+  grid-column: 1 / -1;
+}
+.health-views {
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.health-views .segmented {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.health-fold {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.health-fold svg {
+  flex: none;
+  color: var(--ink-3);
+}
+.health-fold > span {
+  display: flex;
+  align-items: baseline;
+  gap: 2px 9px;
+  flex-wrap: wrap;
+}
+.health-fold b {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.health-page .health-table .health-in td {
+  padding-block: 7px;
+  background: var(--sunk);
+}
+.health-page .health-table .health-in td:nth-child(2) {
+  padding-left: 36px;
+}
+.health-page .health-table .health-in.picked td {
+  background: var(--pick);
+}
+.health-more {
+  padding: 11px 14px;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 600px) {
+  .health-tiles {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .health-tile {
+    grid-template-columns: 1fr auto;
+    gap: 0 6px;
+    padding: 8px 11px;
+    border-radius: 10px;
+  }
+  .health-tile > span {
+    gap: 6px;
+    font-size: 12.5px;
+  }
+  .health-tile > b {
+    font-size: 15px;
+  }
+  .health-tile > small {
+    grid-column: 1 / -1;
+    font-size: 11.5px;
+  }
+  .health-under {
+    display: block;
+  }
+  .health-name > .status,
+  .health-name > svg {
+    display: none;
+  }
+  .health-name .clip {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .panel.health-ask {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .health-ask > .toggle {
+    grid-column: 1;
+    justify-self: stretch;
+  }
+  .health-page .toolbar > .grow {
+    display: none;
+  }
+  .health-page .toolbar .segmented svg + span,
+  .health-views .segmented span {
+    display: inline;
+  }
+  .health-page .health-table :is(th, td) {
+    padding-inline: 10px;
+  }
+  .health-page .health-table :is(td, th).check {
+    width: 34px;
+    padding: 0 0 0 12px;
+  }
+  .health-page .health-table .health-in td:nth-child(2) {
+    padding-left: 10px;
+  }
+}
