@@ -1,6 +1,6 @@
 # Security
 
-Please do not open a public issue for a security problem. Open an issue in this repository and turn on **confidential** before you save it, so that only the maintainers can read it.
+Please do not open a public issue for a security problem. [Report it privately on GitHub](https://github.com/a-anand-91119/meshcentral-trellis-ui/security/advisories/new) instead, so that only the maintainers can read it. You need a GitHub account for that. The same form is in the repository there under **Security**, **Report a vulnerability**.
 
 Say what somebody could do, which versions you used (both are at the top of the page **Server**), and how to repeat it. Leave out real names, addresses, passwords and tokens.
 
