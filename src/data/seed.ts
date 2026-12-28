@@ -310,7 +310,7 @@ export const people: Person[] = [
   },
 ];
 
-/** `role` is the line that makes a user group a role, see parts/roles/api.ts. The last one is a plain user group. */
+/** `role` is the line with the permissions of a group, see parts/roles/api.ts. In the last one rights are set by hand. */
 export const userGroups: { name: string; desc: string; role?: string; members: string[]; devices: string[] }[] = [
   {
     name: 'Platform team',

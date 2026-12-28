@@ -1,5 +1,14 @@
 # Changes
 
+## Not released yet
+
+- Roles and user groups are one thing now: groups. A group has permissions, members and device groups, each on its own tab. The roles you made are groups with the same permissions and people. Nothing changes on the server.
+- The page Groups is a list with one line for each group, to search and to filter by permission and device group. The table with a column for each role is gone.
+- Everybody is in one group with permissions. Who is added to another one leaves the first, and the page says so before.
+- A group can be made a full administrator, or stop being one, on its page. It can be copied with its permissions and device groups.
+- The page Users opens at once with hundreds of groups. Before, it could stand still.
+- In the CSV and JSON of all accounts, the field `role` is called `group`.
+
 ## 0.2.0 (2026-12-26)
 
 - When the interface is the first page of your server, the address bar can show just `https://your-server/`, without `/next/`. Write `"rootRedirect": "/next/index.html"` in `config.json` and restart MeshCentral. Without this change everything stays as it was. See [Make it the first page](https://github.com/a-anand-91119/meshcentral-trellis-ui/blob/main/docs/install.md#make-it-the-first-page).

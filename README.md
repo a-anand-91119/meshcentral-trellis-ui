@@ -10,7 +10,7 @@ A modern web interface for [MeshCentral](https://github.com/Ylianst/MeshCentral)
 ## What you get
 
 - **All the daily work.** Desktop, terminal, files, registry, software and events of a device, RDP, VNC and SSH in the browser, Intel AMT, guest links, chat, recordings, reports, users and rights.
-- **Roles.** Say once what support, viewers or administrators may do, give the role to people, and choose their device groups. The names and the permissions are yours.
+- **Groups with permissions.** Make a group, switch on what its members may do, choose its device groups, and add people. The names and the permissions are yours, and it stays easy to use with hundreds of groups.
 - **What MeshCentral can do but its own pages hardly show.** The health of all devices on one page, a program found on every device, Windows updates and printers, a script library, alerts for each group, what each person may use, and who is signed in.
 - **Your brand.** Name, logo, colours, words and pictures, set in the interface with a live preview. What your `config.json` already sets applies by itself.
 - **Pages your customers open.** The invitation, guest, chat and message pages can have the same design.
@@ -22,7 +22,7 @@ It was built for and tested with **MeshCentral 1.3.3**. The words are English on
 | --- | --- |
 | ![Remote desktop of a Windows computer](docs/screenshots/desktop.png) Desktop | ![Terminal of a Linux server](docs/screenshots/terminal.png) Terminal |
 | ![Overview of one device](docs/screenshots/device.png) One device | ![Health of all devices](docs/screenshots/health.png) Health |
-| ![A table with a switch for each permission of each role](docs/screenshots/roles.png) Roles | ![Features of the server and how to switch them on](docs/screenshots/features.png) Features of the server |
+| ![The page of one group, with a switch for each permission](docs/screenshots/groups.png) Permissions of a group | ![Features of the server and how to switch them on](docs/screenshots/features.png) Features of the server |
 | ![Branding with a live preview](docs/screenshots/branding.png) Your brand | ![The page a customer opens to install the agent](docs/screenshots/invite.png) Invitation |
 
 <p align="center">
@@ -107,7 +107,7 @@ Everything you can set, and how it fits with `config.json`, is in [docs/branding
 - **It only does what MeshCentral allows.** There is no plugin, no change to the server and no change to the agent. Accounts and rights are checked by the server, as always.
 - **No requests to other websites.** Fonts, icons and the world map are included. The street map of openstreetmap.org is off until somebody turns it on, and says what it sends. One thing is as in MeshCentral itself: for direct connections in the chat, and in remote sessions if you switched them on, browsers ask public servers of Google and Cloudflare for their own address. `webrtcConfig` in the settings of `config.json` names others.
 - **Some features are off in MeshCentral until you switch them on**, for example session recording, Slack alerts or email. **Server > Features** lists all of them and shows the exact lines for your `config.json`.
-- **People can be limited, the agent cannot.** MeshCentral has no setting that takes the registry, files or terminal away from its agent. A role limits what its people may use everywhere. **Allowed features** on the page of a device group does it for one group.
+- **People can be limited, the agent cannot.** MeshCentral has no setting that takes the registry, files or terminal away from its agent. A group limits what its members may use everywhere. **Allowed features** on the page of a device group does it for one group.
 - **Browsers:** Chrome and Edge 123, Firefox 121, Safari 17.5, or newer.
 - **Keep the stock interface.** It is your way in when a new MeshCentral version changes something this one does not know yet.
 

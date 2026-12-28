@@ -16,7 +16,7 @@ import { NOTHING } from './dialogs.tsx';
 import { givePlace, takePlace } from './work.ts';
 
 const placeOf = (d: PeopleData, id: string) => d.meshes.find(m => shortId(m._id) === id);
-/** Whether roles are in use, and the lines of a device group they explain completely. Everything else is still shown one by one. */
+/** Whether groups with permissions are in use, and the lines of a device group they explain completely. Everything else is still shown one by one. */
 export function byRole(d: PeopleData, id: string): { use: boolean; covers: (who: string) => boolean } {
   const place = placeOf(d, id),
     roles = managesPeople(d) && managesGroups(d) ? rolesIn(d) : [];
@@ -32,7 +32,7 @@ export function byRole(d: PeopleData, id: string): { use: boolean; covers: (who:
     },
   };
 }
-/** Who can use the devices of a group because of their role. */
+/** Who can use the devices of a device group because of the group they are in. */
 export function AccessByRole({ id }: { id: string }) {
   const d = usePeople(),
     place = placeOf(d, id),
@@ -49,7 +49,7 @@ export function AccessByRole({ id }: { id: string }) {
       .flatMap(r => peopleIn(d, r).flatMap(u => (place.links?.[u._id] || u._id === d.me._id ? [] : [{ u, r }])));
   return (
     <Panel
-      title="By role"
+      title="Through their group"
       flush
       action={
         may && away.length > 0 && away.length <= 20 ? (
@@ -77,8 +77,8 @@ export function AccessByRole({ id }: { id: string }) {
               {(all || r.all) && <Tag>Everybody</Tag>}
             </h3>
             <p className="muted">{mayWords(r) || NOTHING}</p>
-            <a className="textlink" href="#users-groups">
-              {may && !r.all ? 'Change what this role may do' : 'All roles'}
+            <a className="textlink" href={`#usergroup-${groupRoute(r.g._id)}`}>
+              {may ? 'Change permissions' : 'Open this group'}
             </a>
           </div>
           <ul>
@@ -107,13 +107,13 @@ export function AccessByRole({ id }: { id: string }) {
             ))}
             {!here.length && (
               <li className="muted">
-                Nobody has this role. <a href={`#usergroup-${groupRoute(r.g._id)}`}>Open it</a>
+                Nobody is in this group. <a href={`#usergroup-${groupRoute(r.g._id)}-members`}>Add members</a>
               </li>
             )}
           </ul>
         </div>
       ))}
-      {!used.length && <p className="muted groups-pad">No role gives access to this device group.</p>}
+      {!used.length && <p className="muted groups-pad">No group gives access to this device group.</p>}
       {may && away.length > 20 && (
         <p className="muted groups-pad">
           Give more people access on the page <a href="#users">Users</a>.

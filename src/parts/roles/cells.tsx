@@ -4,42 +4,34 @@ import { confirmFirst, Menu } from '../../ui/kit.tsx';
 import { report } from '../../ui/soon.tsx';
 import { groupsOf, nameOf, type Account, type PeopleData, type Place } from '../people/api.ts';
 import { roleOf } from '../people/words.ts';
-import { domainPlaces, gapsOf, madeIt, mayAssign, mayManage, placesOf, rolesFor, rolesIn } from './api.ts';
+import { domainPlaces, gapsOf, madeIt, mayAssign, mayManage, placesOf, rolesFor, type Role } from './api.ts';
 import { GivePlacesDialog, RoleDialog } from './dialogs.tsx';
 import { givePlace, takePlace } from './work.ts';
 
-/* Two cells of the list of accounts: the role, and the device groups. */
-export function RoleCell({ u, d }: { u: Account; d: PeopleData }) {
+/* Two cells of the list of accounts: the group, and the device groups. `roles` are all groups with permissions, read once for the list. */
+export function RoleCell({ u, d, roles }: { u: Account; d: PeopleData; roles: Role[] }) {
   const mine = rolesFor(d, u),
-    roles = rolesIn(d),
-    // Without a role the page says what the account may do on the server, as it does where nobody uses roles.
-    words = mine.map(r => r.name).join(', ') || (roleOf(u) === 'User' ? 'No role' : `${roleOf(u)}, no role`),
+    // Where rights are set by hand, the group does not say what the account may do on the server. So the page does.
+    names = (mine.length ? mine : groupsOf(d, u._id)).map(g => g.name).join(', '),
+    words = mine.length || roleOf(u) === 'User' ? names || 'No group' : `${roleOf(u)}, ${names || 'no group'}`,
     off = mine.length > 0 && gapsOf(d, u, mine[0]).length > 0;
   return (
     <>
       {roles.some(r => mayAssign(d, u, r)) ? (
-        <Menu
-          label={`Role of ${nameOf(u)}: ${words}`}
+        <button
+          type="button"
           className="btn plain roles-pick"
-          items={[
-            ...roles.map(r => ({
-              label: r.name,
-              checked: mine.includes(r) || mine.some(m => m.g._id === r.g._id),
-              disabled: !mayAssign(d, u, r),
-              run: () => openDialog(<RoleDialog u={u} start={r.g._id} />),
-            })),
-            ...(mine.length && u._id !== d.me._id
-              ? ['line' as const, { label: 'No role', run: () => openDialog(<RoleDialog u={u} start="" />) }]
-              : []),
-          ]}
+          aria-label={`Group of ${nameOf(u)}: ${words}`}
+          title={words}
+          onClick={() => openDialog(<RoleDialog u={u} />)}
         >
           <span className="clip">{words}</span>
           <ChevronDown size={14} aria-hidden />
-        </Menu>
+        </button>
       ) : (
         words
       )}
-      {off && <small className="people-under roles-off">Not as the role says</small>}
+      {off && <small className="people-under roles-off">Not as the group says</small>}
     </>
   );
 }

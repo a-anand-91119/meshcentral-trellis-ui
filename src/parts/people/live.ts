@@ -403,7 +403,7 @@ export const live: PeopleApi = {
       r => r.action === 'event' && r.event?.action === 'usergroupchange' && r.event.ugrpid === id && has(r.event),
       9000,
     ).catch(silent('The server did not confirm this. You may not have permission.'));
-    // What comes next, such as the rights of a role, must start from the new version.
+    // What comes next, such as the rights of its members, must start from the new version.
     await refresh('ugroups');
   },
   async removeGroup(g) {

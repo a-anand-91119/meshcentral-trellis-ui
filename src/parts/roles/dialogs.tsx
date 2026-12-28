@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { plural } from '../../format.ts';
-import { toast } from '../../store.ts';
-import { confirmFirst, Dialog, Field, Segmented } from '../../ui/kit.tsx';
-import { nameOf, type Account, type PeopleData, type UserGroup } from '../people/api.ts';
-import { Choice, done, fail, Picker, usePeople } from '../people/bits.tsx';
-import { someOf } from '../people/words.ts';
+import { go, toast } from '../../store.ts';
+import { confirmFirst, Dialog, Field } from '../../ui/kit.tsx';
+import { groupRoute, groupsOf, nameOf, type Account, type PeopleData, type UserGroup } from '../people/api.ts';
+import { done, fail, Picker, PickOne, usePeople } from '../people/bits.tsx';
+import { listWords, someOf } from '../people/words.ts';
 import {
   allowedFrom,
   descWith,
@@ -14,19 +14,21 @@ import {
   mayWords,
   peopleIn,
   placesOf,
+  roleOfGroup,
   rolesFor,
   rolesIn,
+  shortWords,
   STARTS,
   textOf,
   type Allowed,
   type Gap,
   type Role,
 } from './api.ts';
-import { assign, create, givePlace, remove, repair, save, setPlaces, unassign } from './work.ts';
+import { assign, copyOf, create, givePlace, remove, repair, save, unassign } from './work.ts';
 import { gapWords, whereWords, small } from './words.ts';
 
 export const NOTHING = 'Nothing yet';
-/** Differences between the server and a role, one line each. */
+/** Differences between the server and a group, one line each. */
 export const Gaps = ({ list, u }: { list: Gap[]; u?: Account }) => (
   <ul className="roles-gaps">
     {list.map((g, i) => {
@@ -48,38 +50,44 @@ export function askRemove(d: PeopleData, r: Role, then?: () => void) {
   const n = peopleIn(d, r).length;
   confirmFirst(
     `Delete ${r.name}?`,
-    'Delete role',
-    `${n ? `${plural(n, 'person', 'people')} ${n === 1 ? 'loses' : 'lose'} what this role gives them, and every permission on the server. ` : ''}The accounts stay.`,
-    () => done(remove(r).then(then), 'Role deleted'),
+    'Delete group',
+    `${n ? `${plural(n, 'person', 'people')} ${n === 1 ? 'loses' : 'lose'} what this group gives them, and every permission on the server. ` : ''}The accounts stay.`,
+    () => done(remove(r).then(then), 'Group deleted'),
   );
 }
 
-/** Gives somebody a role, another one, or none. */
-export function RoleDialog({ u, start }: { u: Account; start?: string }) {
+/** Puts somebody into a group, another one, or none. */
+export function RoleDialog({ u }: { u: Account }) {
   const d = usePeople(),
-    roles = rolesIn(d),
     now = rolesFor(d, u),
-    [id, setId] = useState(start ?? now[0]?.g._id ?? roles[0]?.g._id ?? ''),
+    roles = rolesIn(d).filter(r => mayAssign(d, u, r) || now.some(m => m.g._id === r.g._id)),
+    [id, setId] = useState(now[0]?.g._id ?? ''),
     to = roles.find(r => r.g._id === id),
     gaps = to ? gapsOf(d, u, to) : [],
+    others = groupsOf(d, u._id).filter(g => !roleOfGroup(g)),
     name = nameOf(u);
   const run = async () => {
     if (to) {
       if (!mayAssign(d, u, to)) fail('Nobody can change their own rights. Ask another administrator.');
       await assign(u, to);
-    } else for (const r of now) await unassign(u, r);
+    } else if (!now.length) fail('Choose a group.');
+    else for (const r of now) await unassign(u, r);
   };
   return (
     <Dialog
-      title={`Role of ${name}`}
-      ok={to ? 'Give role' : 'Take role away'}
-      onOk={() => done(run(), to ? `${name} has the role ${to.name}` : `${name} has no role now`)}
+      title={`Group of ${name}`}
+      ok={to || !now.length ? 'Save' : 'Take out of the group'}
+      onOk={() => done(run(), to ? `${name} is in ${to.name} now` : `${name} is in no group now`)}
     >
-      <Choice
-        label="Role"
+      <PickOne
+        label={`Search ${plural(roles.length, 'group')}`}
+        none="There is no group yet."
+        items={[
+          ...roles.map(r => ({ id: r.g._id, name: r.name, hint: shortWords(r) || NOTHING })),
+          ...(now.length && u._id !== d.me._id ? [{ id: '', name: 'No group', hint: 'No permissions' }] : []),
+        ]}
         value={id}
         onChange={setId}
-        options={[...roles.map(r => [r.g._id, r.name] as const), ...(now.length ? [['', 'No role'] as const] : [])]}
       />
       {to ? (
         <>
@@ -106,57 +114,23 @@ export function RoleDialog({ u, start }: { u: Account; start?: string }) {
           )}
         </>
       ) : (
+        now.length > 0 && (
+          <p className="muted">
+            They lose what the group gives them, and every permission on the server. Device groups they were given
+            themselves stay, with the same limits.
+          </p>
+        )
+      )}
+      {others.length > 0 && (
         <p className="muted">
-          They lose what the role gives them, and every permission on the server. Device groups they were given
-          themselves stay, with the same limits.
+          They stay in {listWords(others.map(g => g.name))}, where rights are set by hand. Limits of all their groups
+          count together.
         </p>
       )}
     </Dialog>
   );
 }
 
-/** The device groups everybody in a role has. */
-export function PlacesDialog({ r }: { r: Role }) {
-  const d = usePeople(),
-    [every, setEvery] = useState(r.every ? 'every' : 'some'),
-    [ids, setIds] = useState(() => (r.every ? [] : placesOf(d, r.g).map(p => p._id)));
-  const run = async () => {
-    const bad = await setPlaces(r, every === 'every', ids);
-    if (!bad) toast(`Device groups of ${r.name} saved`, 'ok');
-  };
-  return (
-    <Dialog title={`Device groups of ${r.name}`} ok="Save" onOk={run}>
-      <Segmented
-        label="Which device groups"
-        value={every}
-        onChange={setEvery}
-        options={[
-          { id: 'every', label: 'All of them' },
-          { id: 'some', label: 'Only some' },
-        ]}
-      />
-      {every === 'every' ? (
-        <p className="muted">
-          Everybody with this role has every device group. When a new one is made, this page reminds you to add it.
-        </p>
-      ) : (
-        <>
-          <p className="muted">
-            Everybody with this role has the ones you tick. Leave it empty to choose for each person, on the page Users.
-            Both together work too.
-          </p>
-          <Picker
-            label="Search device groups"
-            none="There are no device groups yet."
-            items={domainPlaces(d, r).map(p => ({ id: p._id, name: p.name }))}
-            picked={ids}
-            onChange={setIds}
-          />
-        </>
-      )}
-    </Dialog>
-  );
-}
 /** More device groups for one person. */
 export function GivePlacesDialog({ u, r }: { u: Account; r: Role }) {
   const d = usePeople(),
@@ -173,7 +147,7 @@ export function GivePlacesDialog({ u, r }: { u: Account; r: Role }) {
       onOk={() => done(run(), `Saved for ${nameOf(u)}`)}
     >
       <p className="muted">
-        There they may use what the role {r.name} allows: {small(mayWords(r, 'devices') || NOTHING)}.
+        There they may use what the group {r.name} allows: {small(mayWords(r, 'devices') || NOTHING)}.
       </p>
       <Picker
         label="Search device groups"
@@ -186,14 +160,14 @@ export function GivePlacesDialog({ u, r }: { u: Account; r: Role }) {
   );
 }
 
-/** A new role, or a user group that becomes one with the people who are in it. */
+const routeOf = (g: UserGroup) => `usergroup-${groupRoute(g._id)}`;
+/** A new group, or one with rights set by hand that gets permissions, with the people who are in it. */
 export function NewRoleDialog({ from }: { from?: UserGroup }) {
   const d = usePeople(),
     first = from && placesOf(d, from)[0]?.links?.[from._id]?.rights,
-    [name, setName] = useState(from?.name ?? ''),
-    [text, setText] = useState(from ? textOf(from) : ''),
-    [id, setId] = useState(from ? 'now' : 'desktop'),
-    copies = rolesIn(d);
+    [name, setName] = useState(''),
+    [text, setText] = useState(''),
+    [id, setId] = useState(from ? 'now' : 'desktop');
   const starts: { id: string; name: string; text: string; allowed: Allowed }[] = [
     ...(from
       ? [
@@ -206,47 +180,44 @@ export function NewRoleDialog({ from }: { from?: UserGroup }) {
         ]
       : []),
     ...STARTS.map(s => ({ ...s, allowed: { all: !!s.all, every: !!s.all, may: s.may } })),
-    ...copies.map(r => ({
-      id: r.g._id,
-      name: `Like ${r.name}`,
-      text: r.text || 'A copy of its permissions',
-      allowed: { ...r, every: r.all },
-    })),
   ];
-  const start = starts.find(s => s.id === id)!,
-    allowed = { all: start.allowed.all, every: start.allowed.every, may: start.allowed.may },
-    // Only what the dialog shows is announced: this is a role in the making, not one the server knows.
-    role = from && { ...allowed, g: from, name, text },
+  const { allowed } = starts.find(s => s.id === id)!,
+    // Only what the dialog shows is announced: these are permissions in the making, not ones the server knows.
+    role = from && { ...allowed, g: from, name: from.name, text: textOf(from) },
     inside = role ? peopleIn(d, role) : [],
     own = inside.some(u => u._id === d.me._id && !allowed.all);
   const run = async () => {
-    if (!name.trim()) fail('Enter a name.');
-    if (descWith(text, allowed).length > 1024) fail('The description is too long for the server.');
-    if (own) fail('You are in this user group, and nobody can change their own rights. Leave it first.');
     if (!from) {
+      if (!name.trim()) fail('Enter a name.');
+      if (descWith(text, allowed).length > 1024) fail('The description is too long for the server.');
       const r = await create(name, text, allowed);
-      toast(`Role ${r.name} made`, 'ok');
-    } else if (!(await save(from, { name, text, allowed }))) toast(`${name.trim()} is a role now`, 'ok');
+      toast(`Group ${r.name} made`, 'ok');
+      go(routeOf(r.g));
+      return;
+    }
+    if (own) fail('You are in this group, and nobody can change their own rights. Leave it first.');
+    if (!(await save(from, { text: textOf(from), allowed }))) toast(`${from.name} has its own permissions now`, 'ok');
   };
   return (
     <Dialog
-      title={from ? `Use ${from.name} as a role` : 'New role'}
-      ok={from ? 'Make it a role' : 'Create role'}
-      wide
+      title={from ? `Permissions for ${from.name}` : 'New group'}
+      ok={from ? 'Set permissions' : 'Create group'}
       onOk={run}
     >
-      <div className="two">
-        <Field label="Name">
-          <input required maxLength={64} autoComplete="off" value={name} onChange={e => setName(e.target.value)} />
-        </Field>
-        <Field label="Description (optional)">
-          <input maxLength={400} autoComplete="off" value={text} onChange={e => setText(e.target.value)} />
-        </Field>
-      </div>
+      {!from && (
+        <>
+          <Field label="Name">
+            <input required maxLength={64} autoComplete="off" value={name} onChange={e => setName(e.target.value)} />
+          </Field>
+          <Field label="Description (optional)">
+            <input maxLength={400} autoComplete="off" value={text} onChange={e => setText(e.target.value)} />
+          </Field>
+        </>
+      )}
       <fieldset className="roles-starts">
         <legend>Start with</legend>
         {starts.map(s => (
-          <label key={s.id} className={s.id === id ? 'on' : ''}>
+          <label key={s.id}>
             <input type="radio" name="start" checked={s.id === id} onChange={() => setId(s.id)} />
             <span>
               <b>{s.name}</b>
@@ -255,21 +226,42 @@ export function NewRoleDialog({ from }: { from?: UserGroup }) {
           </label>
         ))}
       </fieldset>
-      <p className="muted">You can switch every permission on or off afterwards.</p>
+      <p className="muted">
+        {from
+          ? 'You can switch every permission on or off afterwards.'
+          : 'Next you switch single permissions on or off, choose device groups and add members.'}
+      </p>
       {from && (
         <div className="callout" role="note">
           <div>
             {inside.length ? (
               <>
                 <b>{someOf(inside.map(nameOf))}</b> {inside.length === 1 ? 'gets' : 'get'} these permissions, on the
-                server too. What was set for them by hand is replaced.
+                server too. What was set for them by hand is replaced, and they leave any other group with permissions.
               </>
             ) : (
-              'Nobody is in this user group, so nobody is affected yet.'
+              'Nobody is in this group, so nobody is affected yet.'
             )}
           </div>
         </div>
       )}
+    </Dialog>
+  );
+}
+export function CopyRoleDialog({ r }: { r: Role }) {
+  const [name, setName] = useState(`${r.name} copy`.slice(0, 64));
+  const run = async () => {
+    if (!name.trim()) fail('Enter a name.');
+    const made = await copyOf(r, name);
+    toast(`Group ${made.name} made`, 'ok');
+    go(routeOf(made.g));
+  };
+  return (
+    <Dialog title={`Copy ${r.name}`} ok="Create group" onOk={run}>
+      <Field label="Name">
+        <input required maxLength={64} autoComplete="off" value={name} onChange={e => setName(e.target.value)} />
+      </Field>
+      <p className="muted">The copy has the same permissions and device groups, and no members.</p>
     </Dialog>
   );
 }
@@ -279,7 +271,7 @@ export function EditRoleDialog({ r }: { r: Role }) {
   const run = async () => {
     if (!name.trim()) fail('Enter a name.');
     const bad = await save(r.g, { name, text, allowed: r });
-    if (!bad) toast('Role saved', 'ok');
+    if (!bad) toast('Group saved', 'ok');
   };
   return (
     <Dialog title={`Edit ${r.name}`} ok="Save" onOk={run}>
@@ -292,15 +284,15 @@ export function EditRoleDialog({ r }: { r: Role }) {
     </Dialog>
   );
 }
-/** Everything that is not as the roles say, before it is set right. */
+/** Everything that is not as the groups say, before it is set right. */
 export function RepairDialog({ list }: { list: { r: Role; people: { u: Account; gaps: Gap[] }[]; groups: Gap[] }[] }) {
   return (
     <Dialog
-      title="Set rights as the roles say"
+      title="Set rights as the groups say"
       ok="Set them"
       wide
       onOk={async () => {
-        if (!(await repair(list.map(x => x.r)))) toast('All rights are as the roles say', 'ok');
+        if (!(await repair(list.map(x => x.r)))) toast('All rights are as the groups say', 'ok');
       }}
     >
       {list.map(({ r, people, groups }) => (
@@ -314,7 +306,7 @@ export function RepairDialog({ list }: { list: { r: Role; people: { u: Account; 
           ))}
           {groups.length > 0 && (
             <div>
-              <p>Everybody with this role</p>
+              <p>Everybody in this group</p>
               <Gaps list={groups} />
             </div>
           )}

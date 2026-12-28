@@ -46,7 +46,7 @@ export function useRules(): { rules: Rules; note?: ReactNode } {
 }
 const domainChoices = (d: PeopleData) => d.options.domains.map(x => [x, domainName(x)] as const);
 
-/** Or the id of a user group that is a role. */
+/** Or the id of a group with permissions. */
 type Kind = '' | 'default' | 'plain' | 'full' | 'chosen' | `ugrp/${string}`;
 export function NewAccountDialog() {
   const d = usePeople(),
@@ -62,7 +62,7 @@ export function NewAccountDialog() {
   const [verified, setVerified] = useState(false),
     [invite, setInvite] = useState(false),
     [clean, setClean] = useState(false),
-    // Where roles are used, somebody has to say which one.
+    // Where groups have permissions, somebody has to say which one.
     [role, setRole] = useState<Kind>(roles.length ? '' : 'default'),
     [places, setPlaces] = useState<string[]>([]),
     [bits, setBits] = useState(0),
@@ -80,7 +80,7 @@ export function NewAccountDialog() {
       const wrong = problem(fresh.password, fresh.again, '', rules);
       if (wrong) fail(wrong.replace('new password', 'password'));
     }
-    if (!role) fail('Choose a role, or one of the entries below the roles.');
+    if (!role) fail('Choose a group, or one of the entries below the groups.');
     const account: NewAccount = {
       username,
       realname: v.realname.trim(),
@@ -96,14 +96,14 @@ export function NewAccountDialog() {
     };
     const made = await people.create(account);
     if (picked) {
-      if (!made) return void toast('Account made, but it does not show up here yet, so it has no role', 'bad');
+      if (!made) return void toast('Account made, but it does not show up here yet, so it is in no group', 'bad');
       // The account is there from here on. What goes wrong now can be done again on the page Users.
       try {
         await assign(made, picked);
         for (const p of d.meshes.filter(m => places.includes(m._id))) await givePlace(made, picked, p);
-        toast(`${v.realname.trim() || username} is ready with the role ${picked.name}`, 'ok');
+        toast(`${v.realname.trim() || username} is ready, in the group ${picked.name}`, 'ok');
       } catch (e) {
-        toast(`The account is made, but its role is not complete: ${(e as Error).message}`, 'bad');
+        toast(`The account is made, but its group is not complete: ${(e as Error).message}`, 'bad');
       }
       return;
     }
@@ -214,23 +214,23 @@ export function NewAccountDialog() {
       </Part>
       <Part title="Permissions">
         <Choice
-          label={roles.length ? 'Role' : 'On this server'}
+          label={roles.length ? 'Group' : 'On this server'}
           value={role}
           onChange={setRole}
           hint={
             picked
               ? mayWords(picked)
               : role === 'default'
-                ? 'The server can be set to give new accounts permissions and user groups. You see what it gave when the account is made.'
+                ? 'The server can be set to give new accounts permissions and groups. You see what it gave when the account is made.'
                 : role === 'plain'
-                  ? 'Access to devices is given separately, by device group or user group'
+                  ? 'Access to devices is given separately, by device group or group'
                   : undefined
           }
           options={[
-            ...(roles.length ? [['', 'Choose a role'] as const] : []),
+            ...(roles.length ? [['', 'Choose a group'] as const] : []),
             ...(v.domain === o.ownDomain ? roles.map(r => [r.g._id as Kind, r.name] as const) : []),
-            ['default', roles.length ? 'No role, usual for new accounts' : 'Usual for new accounts'],
-            ['plain', roles.length ? 'No role, no permissions' : 'Normal user, no permissions'],
+            ['default', roles.length ? 'No group, usual for new accounts' : 'Usual for new accounts'],
+            ['plain', roles.length ? 'No group, no permissions' : 'Normal user, no permissions'],
             ...(mask === FULL && !roles.some(r => r.all) ? [['full', 'Full administrator'] as const] : []),
             ['chosen', mask === FULL ? 'Choose permissions' : 'Choose limits'],
           ]}
@@ -272,7 +272,7 @@ export function NewAccountDialog() {
 export function NewGroupDialog({ from }: { from?: UserGroup }) {
   const d = usePeople(),
     [name, setName] = useState(from ? `${from.name} copy`.slice(0, 64) : ''),
-    // A copy of a role is a plain user group: nobody can have two roles.
+    // The copy has the same members, and nobody can be in two groups with permissions. So the copy has none of its own.
     [desc, setDesc] = useState(from ? textOf(from) : ''),
     [clone, setClone] = useState(from?._id ?? ''),
     [domain, setDomain] = useState(from ? domainOf(from._id) : d.options.ownDomain);
@@ -286,11 +286,11 @@ export function NewGroupDialog({ from }: { from?: UserGroup }) {
         clone: clone || undefined,
         ...(d.options.domains.length ? { domain } : {}),
       }),
-      'User group made',
+      'Group made',
     );
   };
   return (
-    <Dialog title={from ? `Copy ${from.name}` : 'New user group'} ok="Create group" onOk={create}>
+    <Dialog title={from ? `Copy ${from.name}` : 'New group with rights set by hand'} ok="Create group" onOk={create}>
       {d.options.domains.length > 0 && !from && (
         <Choice
           label="Domain"
@@ -331,15 +331,15 @@ export function EditGroupDialog({ g }: { g: UserGroup }) {
     [desc, setDesc] = useState(textOf(g));
   const save = async () => {
     if (!name.trim()) fail('Enter a name.');
-    if (!mayEditGroup(d, g)) fail('You can only change user groups of your own domain.');
+    if (!mayEditGroup(d, g)) fail('You can only change groups of your own domain.');
     const patch: GroupPatch = {
       ...(g.membershipType || name.trim() === g.name ? {} : { name: name.trim() }),
       ...(desc === textOf(g) ? {} : { desc: role ? descWith(desc, role) : desc }),
     };
-    if (Object.keys(patch).length) await done(people.editGroup(g, patch), 'User group saved');
+    if (Object.keys(patch).length) await done(people.editGroup(g, patch), 'Group saved');
   };
   return (
-    <Dialog title="Edit user group" ok="Save" onOk={save}>
+    <Dialog title="Edit group" ok="Save" onOk={save}>
       <Field label="Name" hint={g.membershipType ? 'The name follows the directory this group comes from' : undefined}>
         <input
           required

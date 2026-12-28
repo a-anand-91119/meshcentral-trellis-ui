@@ -277,8 +277,8 @@ function PermissionsPanel({ u, may }: { u: Account; may: boolean }) {
     [role] = mine,
     gaps = role ? gapsOf(d, u, role) : [],
     changes = rolesIn(d).some(r => mayAssign(d, u, r)),
-    // The role decides about these two. Changed by hand they would only be a difference.
-    byRole = role && !gaps.length ? '. Set by the role' : '';
+    // The group decides about these two. Changed by hand they would only be a difference.
+    byRole = role && !gaps.length ? '. Set by the group' : '';
   // What this server always does is only known for its own domain.
   const here = domainOf(u._id) === d.options.ownDomain,
     always = here ? d.options.consent : 0,
@@ -301,20 +301,20 @@ function PermissionsPanel({ u, may }: { u: Account; may: boolean }) {
     <Panel title="Permissions">
       {(mine.length > 0 || changes) && (
         <Setting
-          title="Role"
+          title="Group"
           text={role ? `${mine.map(r => r.name).join(', ')}: ${(mayWords(role) || NOTHING).toLowerCase()}` : 'None'}
         >
-          {changes && <EditButton what="role" run={open(<RoleDialog u={u} />)} />}
+          {changes && <EditButton what="group" run={open(<RoleDialog u={u} />)} />}
         </Setting>
       )}
       {gaps.length > 0 && (
         <div className="callout warn" role="status">
           <div>
-            <b>Not as the role says</b>
+            <b>Not as the group says</b>
             <Gaps list={gaps} u={u} />
           </div>
           {mayAssign(d, u, role) && (
-            <Button onClick={() => void report(assign(u, role), 'Set as the role says')}>Set right</Button>
+            <Button onClick={() => void report(assign(u, role), 'Set as the group says')}>Set right</Button>
           )}
         </div>
       )}
@@ -376,7 +376,7 @@ function ReachSummary({ u, more }: { u: Account; more: () => void }) {
     >
       <Facts
         rows={[
-          ['User groups', some(teams.map(t => t.name)) || <span className="muted">None</span>],
+          ['Groups', some(teams.map(t => t.name)) || <span className="muted">None</span>],
           [
             'Device groups',
             isFull(u) && !all.length ? (

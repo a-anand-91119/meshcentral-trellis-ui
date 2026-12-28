@@ -43,7 +43,7 @@ const more: Record<string, Partial<Account>> = {
   sofia: { quota: 50 * 1024 * 1024, passchange: now - 90 * day },
   contractor: { siteadmin: 32 | 64 | 1024, groups: ['agency'], passchange: now - 160 * day },
 };
-/** What the role of somebody makes of the account. */
+/** What the group of somebody makes of the account. */
 const roleFor = (p: Person): Partial<Account> => {
   const a = p.groups.flatMap(g => allowedBy(shared.teams.find(t => t.name === g)?.desc) ?? [])[0];
   return a ? { siteadmin: siteOf(a), removeRights: capOf(a) } : {};

@@ -450,7 +450,7 @@ export function Tabs({
   onChange,
   label,
 }: {
-  tabs: readonly { id: string; label: string; live?: boolean }[];
+  tabs: readonly { id: string; label: string; live?: boolean; count?: number | string }[];
   value: string;
   onChange: (id: string) => void;
   label: string;
@@ -460,6 +460,7 @@ export function Tabs({
       {tabs.map(t => (
         <button key={t.id} type="button" role="tab" aria-selected={t.id === value} onClick={() => onChange(t.id)}>
           {t.label}
+          {t.count !== undefined && <small className="num">{t.count}</small>}
           {t.live && <i className="dot live" title="Session open" />}
         </button>
       ))}

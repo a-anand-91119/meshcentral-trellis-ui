@@ -135,7 +135,7 @@ Where: the group page is `#group-ID-manage` ("Summary and access"). Dialogs are 
 
 ## Beyond the stock interface
 
-The tab "Allowed features" (`#group-ID-allowed`, `src/parts/groups/allowed.tsx`) shows the rights of a group as switches: desktop, terminal, files, registry, software list, run commands, agent console, restart and power. It only sets rights that MeshCentral has. There is nothing new on the server or the agent. People and user groups with a role are listed apart, by role: what they may do is set in the role (see [people](people.md)).
+The tab "Allowed features" (`#group-ID-allowed`, `src/parts/groups/allowed.tsx`) shows the rights of a group as switches: desktop, terminal, files, registry, software list, run commands, agent console, restart and power. It only sets rights that MeshCentral has. There is nothing new on the server or the agent. People who get their rights from a group with permissions are listed apart, by group: what they may do is set on the page of that group (see [people](people.md)).
 
 Checked on an unchanged server with one Linux agent and accounts with different rights. "Refused" means that the session or command was asked for directly from the server, past the interface, and did not work.
 

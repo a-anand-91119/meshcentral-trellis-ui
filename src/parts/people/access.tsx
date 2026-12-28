@@ -1,11 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowUpRight, Folder, Monitor, Plus, Users } from 'lucide-react';
+import { ArrowUpRight, Folder, Monitor, Plus, Search, Users } from 'lucide-react';
 import { plural } from '../../format.ts';
 import { RIGHT } from '../../live/core.ts';
 import { openDialog } from '../../store.ts';
 import { Button, confirmFirst, Dialog, Panel, Tag } from '../../ui/kit.tsx';
 import { RightsFields, rightsWords, settle, sideEffects, startRights, within } from '../../ui/rights.tsx';
-import { mayAssign, mayManage, roleOfGroup, textOf, type Role } from '../roles/api.ts';
+import { mayAssign, mayManage, roleOfGroup, rolesFor, rolesIn, textOf, type Role } from '../roles/api.ts';
+import { RoleDialog } from '../roles/dialogs.tsx';
 import { assign, unassign } from '../roles/work.ts';
 import { people } from './index.ts';
 import {
@@ -298,7 +299,7 @@ export function ReachPanel({ who, on }: { who: Account | UserGroup; on: On }) {
     confirmFirst(
       `Remove access to ${p.name}?`,
       'Remove',
-      isGroup ? 'The members lose what this user group gives them there.' : 'They keep what a user group gives them.',
+      isGroup ? 'The members lose what this group gives them there.' : 'They keep what a group gives them.',
       () => done(people.take(on, p._id, who), 'Access removed'),
     );
   const title = on === 'group' ? 'Device groups' : 'Single devices';
@@ -359,8 +360,8 @@ export function ReachPanel({ who, on }: { who: Account | UserGroup; on: On }) {
             <p className="muted">
               {on === 'group'
                 ? isGroup
-                  ? 'This user group gives no access to device groups yet.'
-                  : 'No access to device groups yet. Add one here, or put the account in a user group.'
+                  ? 'This group gives no access to device groups yet.'
+                  : 'No access to device groups yet. Add one here, or put the account in a group.'
                 : 'No single devices. Those are only needed for access outside a device group.'}
             </p>
           )}
@@ -377,15 +378,15 @@ function JoinDialog({ u }: { u: Account }) {
   const d = usePeople(),
     [picked, setPicked] = useState<string[]>([]),
     open = d.groups
-      // A role is more than a membership. It is given on the page Users.
+      // A group with permissions replaces the one somebody is in. It is chosen in its own dialog.
       .filter(g => mayFill(d, g) && sameDomain(g._id, u._id) && !roleOfGroup(g) && !groupsOf(d, u._id).includes(g))
       .sort(byName);
   const save = async () => {
-    if (!picked.length) fail('Choose at least one user group.');
+    if (!picked.length) fail('Choose at least one group.');
     for (const [i, id] of picked.entries()) {
       const g = open.find(x => x._id === id);
       try {
-        if (!g) fail('This user group no longer exists.');
+        if (!g) fail('This group no longer exists.');
         else if (!(await people.addMembers(g, [u])).added) fail('The server did not add this account.');
       } catch (e) {
         setPicked(picked.slice(i));
@@ -394,10 +395,16 @@ function JoinDialog({ u }: { u: Account }) {
     }
   };
   return (
-    <Dialog title={`Add ${nameOf(u)} to user groups`} ok="Add" onOk={() => done(save(), 'Added')}>
+    <Dialog title={`Add ${nameOf(u)} to groups`} ok="Add" onOk={() => done(save(), 'Added')}>
+      {rolesIn(d).length > 0 && (
+        <p className="muted">
+          In these groups rights are set by hand, and somebody can be in several of them. Limits of all their groups
+          count together.
+        </p>
+      )}
       <Picker
-        label="Search user groups"
-        none="There is no other user group."
+        label="Search groups"
+        none="There is no other group with rights set by hand."
         items={open.map(g => ({ id: g._id, name: g.name, hint: textOf(g) }))}
         picked={picked}
         onChange={setPicked}
@@ -410,27 +417,22 @@ const leave = (g: UserGroup, u: Account, role?: Role) =>
     `Remove ${nameOf(u)} from ${g.name}?`,
     'Remove',
     role
-      ? 'They lose what this role gives them, and every permission on the server. Device groups they were given themselves stay, with the same limits.'
-      : 'They lose the access this user group gives them.',
+      ? 'They lose what this group gives them, and every permission on the server. Device groups they were given themselves stay, with the same limits.'
+      : 'They lose the access this group gives them.',
     () => done(role ? unassign(u, role) : people.removeMember(g, u), 'Removed'),
   );
 
-/** The user groups an account is in. */
+/** The groups an account is in. */
 export function MembershipPanel({ u }: { u: Account }) {
   const d = usePeople(),
     mine = groupsOf(d, u._id).sort(byName),
     can = managesGroups(d);
   return (
     <Panel
-      title="User groups"
+      title="Groups"
       action={
-        can ? (
-          <Button
-            kind="quiet"
-            icon={Plus}
-            aria-label="Add to a user group"
-            onClick={() => openDialog(<JoinDialog u={u} />)}
-          >
+        can && d.groups.some(g => mayFill(d, g) && !roleOfGroup(g)) ? (
+          <Button kind="quiet" icon={Plus} aria-label="Add to a group" onClick={() => openDialog(<JoinDialog u={u} />)}>
             Add
           </Button>
         ) : undefined
@@ -445,8 +447,17 @@ export function MembershipPanel({ u }: { u: Account }) {
             name={g.name}
             href={can ? `#usergroup-${groupRoute(g._id)}` : undefined}
             text={textOf(g)}
-            tags={roleOfGroup(g) && <Tag>Role</Tag>}
+            tags={!roleOfGroup(g) && <Tag>Rights set by hand</Tag>}
           >
+            {roleOfGroup(g) && rolesIn(d).some(r => mayAssign(d, u, r)) && (
+              <Button
+                kind="quiet"
+                aria-label={`Change the group ${g.name}`}
+                onClick={() => openDialog(<RoleDialog u={u} />)}
+              >
+                Change
+              </Button>
+            )}
             {mayFill(d, g) && !roleOfGroup(g) && (
               <Button kind="quiet" aria-label={`Remove from ${g.name}`} onClick={() => leave(g, u)}>
                 Remove
@@ -455,7 +466,7 @@ export function MembershipPanel({ u }: { u: Account }) {
           </Row>
         )}
       />
-      {!mine.length && <p className="muted">Not in a user group.</p>}
+      {!mine.length && <p className="muted">Not in a group.</p>}
     </Panel>
   );
 }
@@ -466,8 +477,12 @@ function AddMembersDialog({ g, role }: { g: UserGroup; role?: Role }) {
     [picked, setPicked] = useState<string[]>([]),
     already = membersOf(d, g),
     open = d.users
-      .filter(u => sameDomain(u._id, g._id) && !already.has(u._id))
+      .filter(u => sameDomain(u._id, g._id) && !already.has(u._id) && (!role || mayAssign(d, u, role)))
       .sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+  const leaves = (u: Account) => {
+    const [old] = rolesFor(d, u);
+    return old && `moves here from ${old.name}`;
+  };
   const save = async () => {
     if (!picked.length) fail('Choose or type at least one account.');
     if (role) {
@@ -475,7 +490,8 @@ function AddMembersDialog({ g, role }: { g: UserGroup; role?: Role }) {
         const u = d.users.find(x => x._id === id || x.name === id);
         try {
           if (!u) fail('No account has this username.');
-          else if (!mayAssign(d, u, role)) fail('Only a full administrator can give a role, and nobody to themselves.');
+          else if (!mayAssign(d, u, role))
+            fail('Only a full administrator can add people here, and nobody themselves.');
           else await assign(u, role);
         } catch (e) {
           setPicked(picked.slice(i));
@@ -512,21 +528,26 @@ function AddMembersDialog({ g, role }: { g: UserGroup; role?: Role }) {
         items={open.map(u => ({
           id: u._id,
           name: nameOf(u),
-          hint: [u.name !== nameOf(u) && u.name, u.email].filter(Boolean).join(', '),
+          hint: [u.name !== nameOf(u) && u.name, u.email, role && leaves(u)].filter(Boolean).join(', '),
         }))}
         picked={picked}
         onChange={setPicked}
       />
+      {role && <p className="muted">Everybody is in one group with permissions, so they leave the one they are in.</p>}
     </Dialog>
   );
 }
 export function MembersPanel({ g, role }: { g: UserGroup; role?: Role }) {
   const d = usePeople(),
+    [q, setQ] = useState(''),
     can = mayFill(d, g) && (!role || mayManage(d)),
     list = [...membersOf(d, g)]
       .map(id => d.users.find(u => u._id === id) ?? ({ _id: id, name: shortId(id) } as Account))
       .sort((a, b) => nameOf(a).localeCompare(nameOf(b))),
-    known = (u: Account) => d.users.includes(u);
+    known = (u: Account) => d.users.includes(u),
+    found = list.filter(u =>
+      `${u.name} ${u.realname ?? ''} ${u.email ?? ''}`.toLowerCase().includes(q.trim().toLowerCase()),
+    );
   return (
     <Panel
       title={list.length ? `Members (${list.length})` : 'Members'}
@@ -543,8 +564,21 @@ export function MembersPanel({ g, role }: { g: UserGroup; role?: Role }) {
         ) : undefined
       }
     >
+      {list.length > 10 && (
+        <span className="search people-find">
+          <Search size={15} aria-hidden />
+          <input
+            type="search"
+            aria-label="Search members"
+            placeholder="Search members"
+            value={q}
+            onChange={e => setQ(e.target.value)}
+          />
+        </span>
+      )}
       <Long
-        items={list}
+        items={found}
+        first={50}
         row={u => (
           <Row
             key={u._id}
@@ -567,6 +601,7 @@ export function MembersPanel({ g, role }: { g: UserGroup; role?: Role }) {
           </Row>
         )}
       />
+      {list.length > 0 && !found.length && <p className="muted">Nobody matches.</p>}
       {!list.length && (
         <p className="muted">
           Nobody is in this group yet.{g.membershipType ? ' Members come from the directory.' : ''}

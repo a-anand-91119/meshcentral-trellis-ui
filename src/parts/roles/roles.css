@@ -1,113 +1,108 @@
-/* Roles: what each may do, who has them, and where */
-.roles-matrix {
+/* Groups: the list, and the page of each one */
+.groups-list table {
+  table-layout: fixed;
+}
+.groups-list :is(th, td):nth-child(3) {
+  width: 27%;
+}
+.groups-list :is(th, td):nth-child(4) {
+  width: 19%;
+}
+.groups-list :is(th, td):nth-child(5) {
+  width: 92px;
+}
+.groups-list td {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.people-list.groups-list th:nth-child(2) {
+  width: auto;
+}
+.people-list.groups-list td:nth-child(2) {
+  max-width: none;
+}
+.roles-back {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 4px;
+  margin-bottom: -6px;
+  color: var(--ink-3);
+  text-decoration: none;
+}
+.roles-back:hover {
+  color: var(--ink);
+}
+.roles-back svg {
+  margin-left: -4px;
+}
+/* "Save" stays in view on a long page. */
+.roles-bar {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  min-height: 50px;
+  margin-block: -8px;
+  padding-block: 8px;
+  background: var(--bg);
+}
+.roles-bar > .row {
+  margin-left: auto;
+}
+.roles-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  column-gap: 32px;
+  padding: 0 16px;
   overflow: hidden;
 }
-.roles-scroll {
-  overflow-x: auto;
-}
-.roles-matrix table {
-  min-width: 100%;
-  width: max-content;
-}
-.roles-matrix :is(thead th, td) {
-  text-align: center;
-  min-width: 128px;
-  max-width: 190px;
-  white-space: normal;
-}
-.roles-matrix thead th {
-  position: static;
-  height: auto;
-  padding-block: 10px;
-  vertical-align: top;
-  background: var(--sunk);
-}
-.roles-matrix thead th > div {
+.roles-grid label {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 2px;
-  min-height: 28px;
-}
-.roles-matrix thead th > div:has(.btn) {
-  padding-left: 28px;
-}
-.roles-matrix thead a {
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
-  overflow-wrap: anywhere;
-}
-.roles-matrix thead a:hover {
-  text-decoration: underline;
-}
-.roles-matrix thead .btn {
-  width: 26px;
-  height: 26px;
-}
-.roles-matrix small {
-  display: block;
-  color: var(--ink-3);
-  font-size: 12px;
-  font-weight: 400;
-}
-/* The first column stays while the roles scroll past it. */
-.roles-matrix tr > th:first-child {
-  position: sticky;
-  left: 0;
-  z-index: 1;
-  width: 32%;
-  min-width: 230px;
-  max-width: 360px;
-  padding-inline: 16px 10px;
-  text-align: left;
-}
-.roles-matrix tbody th {
-  height: 46px;
+  gap: 14px;
+  min-height: 50px;
+  margin-top: -1px;
   padding-block: 6px;
-  background: var(--panel);
-  border-bottom: 1px solid var(--line);
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 450;
-  white-space: normal;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
 }
-.roles-matrix tbody td {
-  height: 46px;
+.roles-grid span {
+  flex: 1;
 }
-.roles-matrix :is(input, .roles-yes) {
-  vertical-align: middle;
-}
-.roles-yes {
-  color: var(--ok);
+.roles-grid small {
+  display: block;
 }
 .roles-new {
   outline: 2px solid var(--live);
   outline-offset: 2px;
 }
-.roles-matrix .roles-part > * {
-  height: 40px;
-  padding-block: 0;
-  background: var(--sunk);
-  color: var(--ink-2);
-  font-size: 13px;
+.roles-warn {
+  margin-top: 6px;
+  color: var(--warn);
 }
-.roles-part button {
+.roles-places {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  padding: 6px 8px;
+}
+.roles-places label {
   display: flex;
   align-items: center;
-  gap: 7px;
-  height: 40px;
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
-  text-align: left;
+  gap: 10px;
+  min-height: 38px;
+  padding: 0 8px;
+  border-radius: var(--r);
+  cursor: pointer;
 }
-.roles-part svg {
-  flex: none;
+.roles-places label:hover {
+  background: var(--hover);
 }
-.roles-matrix tbody > tr:last-child > * {
-  border-bottom: 0;
+.roles-places span {
+  overflow-wrap: anywhere;
+}
+.roles-places p {
+  grid-column: 1 / -1;
+  padding: 10px 8px;
 }
 .roles-notes {
   display: grid;
@@ -115,12 +110,6 @@
   max-width: 88ch;
   padding-left: 18px;
   font-size: 13px;
-}
-.roles-other {
-  margin-top: 16px;
-}
-.roles-other h2 {
-  font-size: 16px;
 }
 
 /* Users */
@@ -196,41 +185,44 @@
 
 /* Dialogs */
 .roles-starts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
   margin: 0;
   padding: 0;
   border: 0;
 }
 .roles-starts legend {
-  margin-bottom: 8px;
+  margin-bottom: 5px;
   padding: 0;
+  font-size: 13px;
   font-weight: 500;
 }
 .roles-starts label {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 10px 12px;
-  border: 1px solid var(--line-2);
-  border-radius: 10px;
+  padding: 8px 12px;
+  border: solid var(--line);
+  border-width: 0 1px 1px;
   cursor: pointer;
 }
-.roles-starts label.on {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
+.roles-starts legend + label {
+  border-top-width: 1px;
+  border-radius: var(--r) var(--r) 0 0;
+}
+.roles-starts label:last-child {
+  border-radius: 0 0 var(--r) var(--r);
+}
+.roles-starts label:hover {
+  background: var(--hover);
 }
 .roles-starts input {
   flex: none;
   margin-top: 3px;
 }
 .roles-starts b {
-  font-weight: 600;
+  font-weight: 500;
 }
 .roles-starts small {
   display: block;
-  color: var(--ink-2);
 }
 .roles-gaps {
   display: grid;
@@ -306,15 +298,7 @@
   display: block;
 }
 @media (max-width: 720px) {
-  .roles-starts,
   .roles-block {
     grid-template-columns: 1fr;
-  }
-  .roles-matrix tr > th:first-child {
-    min-width: 168px;
-    width: 168px;
-  }
-  .roles-matrix :is(thead th, td) {
-    min-width: 108px;
   }
 }

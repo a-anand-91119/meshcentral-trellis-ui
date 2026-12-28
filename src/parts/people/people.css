@@ -216,6 +216,11 @@
 .people-more {
   margin-top: 10px;
 }
+.people-find {
+  display: block;
+  max-width: 340px;
+  margin-bottom: 8px;
+}
 
 /* Dialogs */
 .people-part {

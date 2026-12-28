@@ -637,7 +637,7 @@ const linesOf = (id: string): Line[] => {
   const on = { group: id },
     reach = groups.reach(on),
     features = FEATURES.filter(f => f.kinds.includes(g.kind)),
-    // Somebody whose role explains everything is shown with the role, and only there.
+    // Somebody whose group explains everything is shown with the group, and only there.
     roles = byRole(people.data(), id);
   return g.members
     .filter(m => !roles.use || !roles.covers(m.id))
@@ -688,8 +688,8 @@ export function Allowed({ id }: { id: string }) {
       <p className="groups-lead">
         {roles && !lines.length && !single.length ? (
           <>
-            Everybody here has a role, and the role says what they may use. For single exceptions, add somebody without
-            a role in <a href={`#group-${id}-manage`}>Summary and access</a>.
+            Everybody here has access through a group, and the group says what they may use. For single exceptions, add
+            somebody who is in no group in <a href={`#group-${id}-manage`}>Summary and access</a>.
           </>
         ) : (
           <>

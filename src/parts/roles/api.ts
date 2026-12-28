@@ -15,13 +15,18 @@ import {
 } from '../people/api.ts';
 
 /*
- * A role says what a kind of person may do. MeshCentral has no roles, only rights: some on the account, some on every link to a
- * device group. So a role is a normal user group with its permissions written into the last line of the description, where every
- * administrator and every other interface sees them too. This interface turns that line into rights for the people in the group.
- * Nothing is added to the server, and user groups without such a line are left alone.
+ * A group says what its members may do. MeshCentral has no permissions on a user group, only rights: some on the account, some on
+ * every link to a device group. So the permissions are written into the last line of the description, where every administrator and
+ * every other interface sees them too. This interface turns that line into rights for the people in the group. Nothing is added to
+ * the server, and user groups without such a line are left alone: their rights are set by hand on each device group.
+ *
+ * In the code a user group with that line is a "role". On the pages it is just a group.
+ *
+ * Somebody has one role. The server adds up the rights of all groups of a person, and the limits too, so in two of them each would
+ * take away what the other one allows.
  */
 
-/** One thing a role can allow, and what stands for it on the server. */
+/** One thing a group can allow, and what stands for it on the server. */
 export interface Permission {
   id: string;
   label: string;
@@ -200,14 +205,14 @@ const usual = ['desktop', 'control', 'details', 'account'];
 export const STARTS: { id: string; name: string; text: string; all?: boolean; may: string[] }[] = [
   {
     id: 'admin',
-    name: 'Administrator',
-    text: 'Everything, on every device group and on the server',
+    name: 'Full administrator',
+    text: 'Everything, on every device group and on this server',
     all: true,
     may: [],
   },
   {
     id: 'owner',
-    name: 'Group owner',
+    name: 'Device group owner',
     text: 'Looks after their device groups and adds new ones',
     may: [...usual, 'events', 'messages', 'notes', 'wake', 'power', 'create', 'devices', 'share', 'settings'],
   },
@@ -224,26 +229,42 @@ export const STARTS: { id: string; name: string; text: string; all?: boolean; ma
   { id: 'desktop', name: 'Desktop only', text: 'Uses the desktop of their devices and nothing else', may: usual },
   {
     id: 'viewer',
-    name: 'Viewer',
+    name: 'View only',
     text: 'Watches the desktop without touching it',
     may: ['desktop', 'details', 'account'],
   },
+  { id: 'none', name: 'Nothing yet', text: 'Switch on what they need yourself', may: [] },
 ];
+
+/** The first label as it is, the others in small letters. */
+const sentence = (labels: string[]) =>
+  labels.map((l, i) => (i ? l[0].toLowerCase() + l.slice(1) : l).replace(/^intel/, 'Intel')).join(', ');
 
 /** In a sentence: "Desktop, mouse and keyboard, details". What nearly everybody has goes without saying. */
 export function mayWords(a: Allowed, part?: Permission['part']): string {
   if (a.all) return 'Everything';
-  const on = working(a),
-    list = PERMISSIONS.filter(p => on.has(p.id) && (part ? p.part === part : p.id !== 'account')).map(p => p.label);
-  return list.map((l, i) => (i ? l[0].toLowerCase() + l.slice(1) : l).replace(/^intel/, 'Intel')).join(', ');
+  const on = working(a);
+  return sentence(
+    PERMISSIONS.filter(p => on.has(p.id) && (part ? p.part === part : p.id !== 'account')).map(p => p.label),
+  );
 }
+/** For a table: the first two, and how many more there are. "Desktop, terminal +12". */
+export function shortWords(a: Allowed): string {
+  if (a.all) return 'Everything';
+  const on = working(a),
+    list = PERMISSIONS.filter(p => on.has(p.id) && p.id !== 'account' && p.id !== 'control').map(p =>
+      p.id === 'desktop' && !on.has('control') ? 'Desktop (view only)' : p.label,
+    );
+  return sentence(list.slice(0, 2)) + (list.length > 2 ? ` +${list.length - 2}` : '');
+}
+/** Single permissions mean nothing for a full administrator, so they are not compared there. */
 export const samePermissions = (a: Allowed, b: Allowed) =>
-  a.all === b.all && a.every === b.every && [...a.may].sort().join() === [...b.may].sort().join();
+  a.all === b.all && (a.all || (a.every === b.every && [...a.may].sort().join() === [...b.may].sort().join()));
 /** What changes between two sets, in labels. */
 export const changesOf = (a: Allowed, b: Allowed) =>
   PERMISSIONS.filter(p => a.may.includes(p.id) !== b.may.includes(p.id));
 
-/* Roles and the people in them. */
+/* Groups with permissions, and the people in them. */
 export function roleOfGroup(g: UserGroup): Role | undefined {
   const a = allowedBy(g.desc);
   // Members of a group from a directory follow that directory, so nobody could give or take that role here.
@@ -276,6 +297,13 @@ export const madeIt = (p: Place, u: { _id: string }) =>
   p.creatorid === u._id && (p.links?.[u._id]?.rights ?? 0) >>> 0 === FULL;
 /** Device groups of the role itself, which everybody in it has. */
 export const placesOf = (d: PeopleData, who: { _id: string }) => d.meshes.filter(m => m.links?.[who._id]);
+/** Whether a group allows this. Where rights are set by hand, one device group with it is enough. */
+export function allowsIn(d: PeopleData, g: UserGroup, id: string): boolean {
+  const r = roleOfGroup(g),
+    p = PERMISSIONS.find(x => x.id === id);
+  if (r) return isOn(r, id);
+  return !!p && (!!p.give || !!p.no) && placesOf(d, g).some(m => isOn(allowedFrom(m.links![g._id]!.rights >>> 0), id));
+}
 
 /** Something on the server that is not as the role says. */
 export type Gap =

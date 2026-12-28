@@ -13,7 +13,7 @@ Stock reference: MeshCentral 1.3.3 `default3.handlebars`, panels 4, 30, 31, 50 a
 | Name, username, email, confirmed or not | users | Tested |
 | Locked, administrator, manager, partial rights, limits | siteadmin | Tested. Full administrator is only the value 0xFFFFFFFF, as on the server. `-1` sets the same bits, but the server does not treat it as one, so it is shown as a manager with every permission (fixture). For the own account, `-1` still counts as full administrator here |
 | Last access and last sign-in | access, login | Tested |
-| Device groups, role or other user groups | links, usergroups | Tested. Names the device groups. Those reached through a user group are included, the same in the downloads |
+| Device groups and groups | links, usergroups | Tested. Names the device groups. Those reached through a user group are included, the same in the downloads |
 | Two-step methods: authenticator app, email, backup codes, text message, messaging app | otpsecret, otpekey, otpkeys, phone, msghandle | Tested. What is set up and what is asked for at sign-in are two things: an unconfirmed address, or a method this server has switched off, is shown as "Set up, but not asked for at sign-in" |
 | Two-step methods: security key, Duo, phone app | otphkeys, otpduo, otpdev | Display tested with a fixture. Enrolling them needs a hardware key, a Duo account and a push service |
 | Phone, messaging name, space for files | phone, msghandle, quota | Tested |
@@ -110,29 +110,33 @@ Stock reference: MeshCentral 1.3.3 `default3.handlebars`, panels 4, 30, 31, 50 a
 | Groups from a directory | membershipType | Tested with a fixture: name and members fixed, description and consent editable, only an empty one can be deleted. Filling them from LDAP or OpenID Connect: not testable here (no directory) |
 | Windows and LDAP sign-in modes | domainauth | Built, not testable here (no directory). Making accounts and changing passwords is hidden |
 
-## Roles, beyond the stock interface
+## Groups with permissions, beyond the stock interface
 
-A role is an ordinary user group. The last line of its description says what the role may do, for example `Role permissions: desktop, control, details`. A user group without such a line is no role, and nothing is changed about it. The names are free and none is built in. The code is in `src/parts/roles`, and the table is on `#users-groups`.
+A group with permissions is an ordinary user group. The last line of its description says what its members may do, for example `Role permissions: desktop, control, details`. The line starts with "Role" because the pages called these groups roles before. It stays that way, so that groups made with an earlier version go on working. In a user group without such a line rights are set by hand on each device group, and nothing is changed about it. The names are free and none is built in. The code is in `src/parts/roles`, the list on `#users-groups`, and the permissions on `#usergroup-ID`.
 
-MeshCentral has no roles of its own. It has rights on a device group, permissions on the server, and limits of an account that count everywhere. A role sets all three together, with the same messages as the other pages. "Tested" here means on a MeshCentral 1.3.3 with one Linux agent: after each step the numbers on the server were compared, and desktop, terminal, files and registry were asked for directly from the server, past the interface.
+MeshCentral has no permissions on a user group. It has rights on a device group, permissions on the server, and limits of an account that count everywhere. A group sets all three together, with the same messages as the other pages. "Tested" here means on a MeshCentral 1.3.3 with one Linux agent: after each step the numbers on the server were compared, and desktop, terminal, files and registry were asked for directly from the server, past the interface. That was done with the earlier pages, which send the same messages. The pages as they are now were tested in the sample version only.
 
 | Item | Message / event | Status |
 |---|---|---|
-| New role from a starting point (administrator, group owner, support, desktop only, viewer) or like another role | createusergroup | Tested with three of them |
-| Make a role from a user group that is there, and turn a role back into one | editusergroup desc | Tested in the sample version |
-| New account with a role and device groups | adduser, edituser, addmeshuser, addusertousergroup | Tested |
-| Give a role, change it, take it away | edituser, addmeshuser, addusertousergroup, removeuserfromusergroup | Tested. Limits are set first, so nobody can do more than the role allows when a later step fails. Without a role, permissions on the server end, and limits and device groups stay |
-| Switch a permission for everybody with the role | editusergroup, then edituser and addmeshuser for each person | Tested, on and off again |
-| Device groups for one person, or for everybody with the role | addmeshuser, removemeshuser | Tested, also "all device groups". A new device group is not added by itself, the page says so |
+| New group from a starting point (full administrator, device group owner, support, desktop only, view only, nothing yet) | createusergroup | Tested with three of them |
+| Copy with permissions and device groups, without members | createusergroup, addmeshuser | Tested in the sample version |
+| Give permissions to a group whose rights were set by hand, and the other way round | editusergroup desc | Tested in the sample version |
+| New account in a group, with device groups | adduser, edituser, addmeshuser, addusertousergroup | Tested |
+| Put somebody into a group, another one, or none | edituser, addmeshuser, addusertousergroup, removeuserfromusergroup | Tested. Limits are set first, so nobody can do more than the group allows when a later step fails. Without a group, permissions on the server end, and limits and device groups stay |
+| Switch a permission for everybody in the group | editusergroup, then edituser and addmeshuser for each person | Tested, on and off again |
+| Make a group full administrator, or end that | the same | Tested in the sample version |
+| Device groups for one person, or for everybody in the group | addmeshuser, removemeshuser | Tested, also "all device groups". A new device group is not added by itself, the page says so |
 | Rights that were changed elsewhere are shown, and set right on request | users, meshes | Tested with limits taken away past the interface |
-| Delete a role | edituser, removeuserfromusergroup, deleteusergroup | Tested: nobody stays administrator through it |
-| Who may do it | siteadmin | Only a full administrator can change and give roles. Others see them. Nobody can change their own rights, as on the server |
+| Find groups by name, permission or device group | local | Tested in the sample version, with 300 groups and 1000 accounts |
+| Delete a group | edituser, removeuserfromusergroup, deleteusergroup | Tested: nobody stays administrator through it |
+| Who may do it | siteadmin | Only a full administrator can change permissions and who has them. Others see them. Nobody can change their own rights, as on the server |
 
 What the server does, version 1.3.3:
 
-- Whoever makes a device group always keeps the rights to change it, to give others access, to write notes, to send messages and to make guest links there. All other limits of the role count there too (tested).
-- A full administrator does not see every device group by that alone. The role "Administrator" with "all device groups" adds each one. The setting `manageAllDeviceGroups` does it on the server for the accounts and user groups it names by their full ID.
-- Groups that come from a directory cannot be roles, because their members are not decided here.
+- Whoever makes a device group always keeps the rights to change it, to give others access, to write notes, to send messages and to make guest links there. All other limits of the group count there too (tested).
+- A full administrator does not see every device group by that alone. A group that is full administrator has all device groups, and adds each one. The setting `manageAllDeviceGroups` does it on the server for the accounts and user groups it names by their full ID.
+- The rights of all groups of a person are added up, and so are the limits (`GetMeshRights` in `webserver.js`). In two groups with permissions, each would take away what the other one allows. So everybody is in one of them.
+- Groups that come from a directory cannot have permissions here, because their members are not decided here.
 
 ## Everything else
 
