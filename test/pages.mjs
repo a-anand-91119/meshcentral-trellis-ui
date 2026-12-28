@@ -1,7 +1,7 @@
 /* Opens every page of the sample version in a browser, on a desktop and on a phone. A page fails when it breaks, is empty, scrolls
    sideways, or asks for anything outside this computer. Then it uses the menu.
      npm run build && npm run test:pages            once before: npx playwright install chromium
-     node test/pages.mjs roles                      only one part: pages, menu or groups */
+     node test/pages.mjs groups                     only one part: pages, menu or groups */
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
