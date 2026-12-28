@@ -1,6 +1,6 @@
 # Changes
 
-## Not released yet
+## 0.3.0 (2026-12-28)
 
 - Roles and user groups are one thing now: groups. A group has permissions, members and device groups, each on its own tab. The roles you made are groups with the same permissions and people. Nothing changes on the server.
 - The page Groups is a list with one line for each group, to search and to filter by permission and device group. The table with a column for each role is gone.
