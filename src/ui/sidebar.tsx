@@ -52,7 +52,7 @@ const sections: [title: string, entries: Entry[]][] = [
     'People',
     [
       ['users', 'Users', Users, () => site('users')],
-      ['users-groups', 'Roles and groups', UsersRound, () => site('userGroups')],
+      ['users-groups', 'Groups', UsersRound, () => site('userGroups')],
     ],
   ],
   [
@@ -155,7 +155,9 @@ function Groups({ at, slim }: { at?: string; slim: boolean }) {
   return (
     <nav aria-label={title} className="groups">
       <Heading title={title} shut={folded} fold={() => fold(title)}>
-        {newGroups && <IconButton icon={Plus} label="New group" onClick={() => openDialog(<AddGroupDialog />)} />}
+        {newGroups && (
+          <IconButton icon={Plus} label="New device group" onClick={() => openDialog(<AddGroupDialog />)} />
+        )}
       </Heading>
       {many && !folded && !slim && (
         <label className="side-filter">

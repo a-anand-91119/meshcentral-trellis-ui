@@ -55,11 +55,26 @@ import {
   userRoute,
   type Account,
   type PeopleData,
+  type UserGroup,
 } from './api.ts';
-import { mayManage, rolesFor, rolesIn, roleOfGroup, textOf } from '../roles/api.ts';
+import {
+  allowsIn,
+  mayManage,
+  mayWords,
+  PERMISSIONS,
+  placesOf,
+  roleOfGroup,
+  rolesFor,
+  rolesIn,
+  shortWords,
+  textOf,
+  type Role,
+} from '../roles/api.ts';
 import { PlacesCell, RoleCell } from '../roles/cells.tsx';
-import { NewRoleDialog } from '../roles/dialogs.tsx';
-import { RolesPanel } from '../roles/page.tsx';
+import { NewRoleDialog, NOTHING } from '../roles/dialogs.tsx';
+import { Differences, Failed, Progress } from '../roles/notices.tsx';
+import { small } from '../roles/words.ts';
+import { drafts, placeDrafts, remove as removeRole } from '../roles/work.ts';
 import { BatchDialog } from './batch.tsx';
 import { Face, Pick, usePeople, useRecount } from './bits.tsx';
 import { NewAccountDialog, NewGroupDialog } from './create.tsx';
@@ -125,7 +140,7 @@ const record = (d: PeopleData) => (u: Account) => ({
   realms: (u.groups ?? []).join(', '),
   twoStep: factors(u, d.options).join(', '),
   twoStepAsked: asksStep(u, d.options) ?? '',
-  role: rolesFor(d, u)
+  group: rolesFor(d, u)
     .map(r => r.name)
     .join(', '),
   onServer: roleOf(u),
@@ -289,7 +304,7 @@ function PersonRow({
   u: Account;
   d: PeopleData;
   more: boolean;
-  /** Somebody uses roles here, so they are shown instead of single permissions. */ roles: boolean;
+  /** Groups with permissions. Where there are any, the group is shown instead of single permissions. */ roles: Role[];
   bulk: { picked: ReadonlySet<string>; flip: (id: string) => void };
 }) {
   const name = nameOf(u),
@@ -344,10 +359,10 @@ function PersonRow({
           <span className="muted">{whenWords(u)}</span>
         )}
       </td>
-      {roles ? (
+      {roles.length ? (
         <>
           <td className="hide-s">
-            <RoleCell u={u} d={d} />
+            <RoleCell u={u} d={d} roles={roles} />
           </td>
           <td className="hide-m roles-cell">
             <PlacesCell u={u} d={d} />
@@ -362,7 +377,7 @@ function PersonRow({
       <td className="hide-m" title={steps.join(', ') || undefined}>
         {on ? 'On' : <span className="muted">{on === undefined ? 'Not known' : 'Off'}</span>}
       </td>
-      {!roles && <td className="hide-m num">{reachOf(d, u).length || <span className="muted">0</span>}</td>}
+      {!roles.length && <td className="hide-m num">{reachOf(d, u).length || <span className="muted">0</span>}</td>}
       {more && (
         <>
           <td>
@@ -381,17 +396,19 @@ function PersonRow({
   );
 }
 
+/** Stands for a group that is not there. */
+const noGroup: UserGroup = { _id: '', name: '' };
 function PeopleList() {
   const d = usePeople(),
     [view, setView] = useView(),
     [q, setQ] = useState(''),
     [domain, setDomain] = useState('*'),
-    [role, setRole] = useState('*'),
+    [group, setGroup] = useState('*'),
     roles = rolesIn(d),
-    // A role can go while it is chosen here.
-    only = role === '-' || roles.some(r => r.g._id === role) ? role : '*';
-  const inRole = (u: Account, id: string) =>
-    id === '*' || (id === '-' ? !rolesFor(d, u).length : rolesFor(d, u).some(r => r.g._id === id));
+    // A group can go while it is chosen here.
+    only = group === '-' || d.groups.some(g => g._id === group) ? group : '*',
+    ids = only === '*' ? undefined : membersOf(d, d.groups.find(g => g._id === only) ?? noGroup);
+  const inGroup = (u: Account) => (only === '-' ? !groupsOf(d, u._id).length : !ids || ids.has(u._id));
   const online = (u: Account) => (d.online[u._id] ? 1 : 0);
   const order: Record<Sort, (a: Account, b: Account) => number> = {
     name: byName,
@@ -399,7 +416,7 @@ function PeopleList() {
     last: (a, b) => lastHere(b) - lastHere(a) || byName(a, b),
   };
   const found = d.users
-      .filter(u => (domain === '*' || domainOf(u._id) === domain) && inRole(u, only) && matches(q, u))
+      .filter(u => (domain === '*' || domainOf(u._id) === domain) && inGroup(u) && matches(q, u))
       .sort(order[view.sort]),
     shown = view.all ? found : found.slice(0, FIRST);
   const free = shown.filter(u => mayEdit(d, u) && u._id !== d.me._id),
@@ -469,7 +486,7 @@ function PeopleList() {
           onClick={() => {
             setQ('');
             setDomain('*');
-            setRole('*');
+            setGroup('*');
           }}
         >
           Show all accounts
@@ -486,13 +503,13 @@ function PeopleList() {
             </th>
             <th>Name</th>
             <th>Signed in</th>
-            <th className="hide-s">{roles.length ? 'Role' : 'Permissions'}</th>
+            <th className="hide-s">{roles.length ? 'Group' : 'Permissions'}</th>
             {roles.length > 0 && <th className="hide-m">Device groups</th>}
             <th className="hide-m">Two-step sign-in</th>
             {!roles.length && <th className="hide-m">Device groups</th>}
             {view.more && (
               <>
-                <th>User groups</th>
+                <th>All groups</th>
                 <th>Second steps</th>
                 <th>Phone and messaging</th>
                 <th>Last sign-in</th>
@@ -504,7 +521,7 @@ function PeopleList() {
         </thead>
         <tbody>
           {shown.map(u => (
-            <PersonRow key={u._id} u={u} d={d} more={view.more} roles={roles.length > 0} bulk={bulk} />
+            <PersonRow key={u._id} u={u} d={d} more={view.more} roles={roles} bulk={bulk} />
           ))}
         </tbody>
       </table>
@@ -533,16 +550,16 @@ function PeopleList() {
           ]}
           onChange={sort => setView({ sort })}
         />
-        {roles.length > 0 && (
+        {d.groups.length > 0 && (
           <Pick
-            name="Role"
+            name="Group"
             value={only}
             options={[
-              ['*', 'Every role'],
-              ...roles.map(r => [r.g._id, `${r.name} (${d.users.filter(u => inRole(u, r.g._id)).length})`] as const),
-              ['-', 'No role'],
+              ['*', 'Every group'],
+              ['-', 'No group'],
+              ...[...d.groups].sort(byName).map(g => [g._id, `${g.name} (${membersOf(d, g).size})`] as const),
             ]}
-            onChange={setRole}
+            onChange={setGroup}
           />
         )}
         {d.options.domains.length > 0 && (
@@ -606,92 +623,132 @@ function PeopleList() {
   );
 }
 
+const newGroup = (d: PeopleData) => () => openDialog(mayManage(d) ? <NewRoleDialog /> : <NewGroupDialog />);
+/** Few or hundreds of them: one line each, to search and to filter by what they allow and where. */
 function GroupList() {
   const d = usePeople(),
     [q, setQ] = useState(''),
-    may = managesGroups(d),
-    plain = d.groups.filter(g => !roleOfGroup(g)),
-    roles = d.groups.length - plain.length;
-  const found = plain.filter(g => `${g.name} ${textOf(g)}`.toLowerCase().includes(q.trim().toLowerCase())).sort(byName),
-    free = found.filter(g => mayRemoveGroup(d, g)),
+    [can, setCan] = useState(''),
+    [place, setPlace] = useState(''),
+    [sort, setSort] = useState<'name' | 'size'>('name'),
+    [all, setAll] = useState(false),
+    waiting = { ...drafts.use(), ...placeDrafts.use() },
+    size = new Map(d.groups.map(g => [g._id, membersOf(d, g).size])),
+    places = [...d.meshes].sort(byName);
+  const found = d.groups
+      .filter(
+        g =>
+          `${g.name} ${textOf(g)}`.toLowerCase().includes(q.trim().toLowerCase()) &&
+          (!can || allowsIn(d, g, can)) &&
+          (!place || places.some(p => p._id === place && p.links?.[g._id])),
+      )
+      .sort((a, b) => (sort === 'size' ? size.get(b._id)! - size.get(a._id)! : 0) || byName(a, b)),
+    shown = all ? found : found.slice(0, FIRST);
+  // Members of a group with permissions lose power over the server with it, so only a full administrator deletes one, and not their own.
+  const mayRemove = (g: UserGroup) =>
+      roleOfGroup(g) ? mayManage(d) && !membersOf(d, g).has(d.me._id) : mayRemoveGroup(d, g),
+    free = shown.filter(mayRemove),
     bulk = useBulk(free, teamWork),
     n = bulk.chosen.length;
   const remove = () =>
     confirmFirst(
-      `Delete ${plural(n, 'user group')}?`,
+      `Delete ${plural(n, 'group')}?`,
       'Delete',
-      `${bulk.names}. The members keep their accounts but lose the access these groups give them.`,
+      `${bulk.names}. The members keep their accounts but lose what these groups give them.`,
       () => {
         void bulk.run(
           'Deleting',
-          x => `${plural(x, 'user group')} deleted`,
-          g => people.removeGroup(g),
+          x => `${plural(x, 'group')} deleted`,
+          g => {
+            const r = roleOfGroup(g);
+            return r ? removeRole(r) : people.removeGroup(g);
+          },
         );
       },
     );
-  if (!plain.length && roles) return null;
-  if (!plain.length)
+  if (!d.groups.length)
     return (
       <Panel>
-        <Empty icon={Users} title="No user groups yet">
+        <Empty icon={Users} title="No groups yet">
           <p>
-            A user group gives several people the same access. Add people to it, then give the group access to devices.
+            A group says what its members may do, and on which devices. Make one for each kind of person, such as
+            support or viewers, then add people to it.
           </p>
-          {may && (
-            <Button kind="primary" icon={Plus} onClick={() => openDialog(<NewGroupDialog />)}>
-              New user group
-            </Button>
-          )}
+          <Button kind="primary" icon={Plus} onClick={newGroup(d)}>
+            New group
+          </Button>
         </Empty>
       </Panel>
     );
   return (
     <>
-      {roles > 0 && (
-        <div className="roles-other">
-          <h2>Other user groups</h2>
-          <p className="muted">Without a role. What they give is set on each device group.</p>
-        </div>
-      )}
       <div className="toolbar">
         <span className="search">
           <Search size={15} aria-hidden />
           <input
             type="search"
-            aria-label="Search user groups"
-            placeholder="Search user groups"
+            aria-label="Search groups"
+            placeholder={`Search ${plural(d.groups.length, 'group')}`}
             value={q}
             onChange={e => setQ(e.target.value)}
           />
         </span>
+        <Pick
+          name="Permission"
+          value={can}
+          options={[['', 'Any permission'], ...PERMISSIONS.map(p => [p.id, `Can: ${small(p.label)}`] as const)]}
+          onChange={setCan}
+        />
+        {places.length > 0 && (
+          <Pick
+            name="Device group"
+            value={place}
+            options={[['', 'Any device group'], ...places.map(p => [p._id, p.name] as const)]}
+            onChange={setPlace}
+          />
+        )}
+        <Pick
+          name="Sort by"
+          value={sort}
+          options={[
+            ['name', 'By name'],
+            ['size', 'Most members first'],
+          ]}
+          onChange={setSort}
+        />
       </div>
       <Failures list={bulk.failures} close={bulk.forget} />
-      <div className="panel flush people-list">
+      <div className="panel flush people-list groups-list">
         {!found.length ? (
-          <Empty icon={Search} title="No user group matches">
-            <Button onClick={() => setQ('')}>Clear search</Button>
+          <Empty icon={Search} title="No group matches">
+            <Button
+              onClick={() => {
+                setQ('');
+                setCan('');
+                setPlace('');
+              }}
+            >
+              Show all groups
+            </Button>
           </Empty>
         ) : (
           <table>
             <thead>
               <tr>
                 <th className="check">
-                  <TickAll
-                    ids={free.map(g => g._id)}
-                    picked={bulk.picked}
-                    set={bulk.set}
-                    label="Select all user groups"
-                  />
+                  <TickAll ids={free.map(g => g._id)} picked={bulk.picked} set={bulk.set} label="Select all groups" />
                 </th>
                 <th>Name</th>
-                <th>Members</th>
+                <th className="hide-s">Permissions</th>
                 <th className="hide-s">Device groups</th>
-                <th className="hide-m">Single devices</th>
+                <th className="end">Members</th>
               </tr>
             </thead>
             <tbody>
-              {found.map(g => {
+              {shown.map(g => {
                 const route = `usergroup-${groupRoute(g._id)}`,
+                  role = roleOfGroup(g),
+                  has = placesOf(d, g),
                   from = directoryOf(g.membershipType),
                   under = [d.options.domains.length > 0 && domainName(domainOf(g._id)), textOf(g)]
                     .filter(Boolean)
@@ -699,7 +756,7 @@ function GroupList() {
                 return (
                   <tr key={g._id} className={`link ${bulk.picked.has(g._id) ? 'picked' : ''}`} onClick={opens(route)}>
                     <td className="check">
-                      {mayRemoveGroup(d, g) && (
+                      {mayRemove(g) && (
                         <input
                           type="checkbox"
                           className="check"
@@ -710,22 +767,28 @@ function GroupList() {
                       )}
                     </td>
                     <td>
-                      <div className="dname">
-                        <span className="avatar people-face" aria-hidden>
-                          <Users size={14} />
-                        </span>
-                        <div>
-                          <span className="people-name">
-                            <a href={`#${route}`}>{g.name}</a>
-                            {from && <Tag>From {from}</Tag>}
-                          </span>
-                          {under && <small className="clip">{under}</small>}
-                        </div>
-                      </div>
+                      <span className="people-name">
+                        <a href={`#${route}`}>{g.name}</a>
+                        {from && <Tag>From {from}</Tag>}
+                        {waiting[g._id] && <Tag tone="live">Not saved yet</Tag>}
+                      </span>
+                      {under && <small className="clip people-under">{under}</small>}
                     </td>
-                    <td className="num">{membersOf(d, g).size}</td>
-                    <td className="hide-s num">{countLinks(g, 'mesh')}</td>
-                    <td className="hide-m num">{countLinks(g, 'node')}</td>
+                    <td className="hide-s" title={role && mayWords(role)}>
+                      {role ? shortWords(role) || NOTHING : <span className="muted">Set by hand</span>}
+                    </td>
+                    <td className="hide-s" title={role?.every ? undefined : has.map(p => p.name).join(', ')}>
+                      {role?.every ? (
+                        'All'
+                      ) : has.length === 1 ? (
+                        has[0].name
+                      ) : has.length ? (
+                        plural(has.length, 'device group')
+                      ) : (
+                        <span className="muted">{role ? 'Per person' : 'None'}</span>
+                      )}
+                    </td>
+                    <td className="end num">{size.get(g._id)}</td>
                   </tr>
                 );
               })}
@@ -733,8 +796,13 @@ function GroupList() {
           </table>
         )}
       </div>
+      {found.length > shown.length && (
+        <div className="people-rest">
+          <Button onClick={() => setAll(true)}>Show all {found.length} groups</Button>
+        </div>
+      )}
       <BulkBar
-        what="user groups"
+        what="groups"
         bulk={bulk}
         items={[{ label: 'Clear selection', run: () => bulk.set([]) }]}
         first={
@@ -753,8 +821,7 @@ export function UsersPage({ tab }: { tab?: string }) {
     canPeople = managesPeople(d),
     canGroups = managesGroups(d),
     at = canPeople && (tab !== 'groups' || !canGroups) ? 'people' : 'groups',
-    here = Object.values(d.online).filter(Boolean).length,
-    roles = rolesIn(d).length;
+    here = Object.values(d.online).filter(Boolean).length;
   if (!canPeople && !canGroups)
     return (
       <div className="page">
@@ -776,11 +843,11 @@ export function UsersPage({ tab }: { tab?: string }) {
     <div className="page people-page">
       <PageHead
         page={at === 'people' ? 'users' : 'users-groups'}
-        title={at === 'people' ? 'Users' : 'Roles and groups'}
+        title={at === 'people' ? 'Users' : 'Groups'}
         sub={
           at === 'people'
             ? `${plural(d.users.length, 'account')}, ${here} signed in now`
-            : [roles && plural(roles, 'role'), plural(d.groups.length - roles, 'user group')].filter(Boolean).join(', ')
+            : plural(d.groups.length, 'group')
         }
       >
         {at === 'people' && (
@@ -797,23 +864,31 @@ export function UsersPage({ tab }: { tab?: string }) {
             )
           : canGroups &&
             d.groups.length > 0 && (
-              <Button kind={roles ? 'plain' : 'primary'} icon={Plus} onClick={() => openDialog(<NewGroupDialog />)}>
-                New user group
-              </Button>
+              <>
+                {mayManage(d) && (
+                  <Menu
+                    align="right"
+                    label="More"
+                    className="btn plain icon"
+                    width={270}
+                    items={[{ label: 'New group with rights set by hand', run: () => openDialog(<NewGroupDialog />) }]}
+                  >
+                    <MoreHorizontal size={16} aria-hidden />
+                  </Menu>
+                )}
+                <Button kind="primary" icon={Plus} onClick={newGroup(d)}>
+                  New group
+                </Button>
+              </>
             )}
-        {at === 'groups' && roles > 0 && mayManage(d) && (
-          <Button kind="primary" icon={Plus} onClick={() => openDialog(<NewRoleDialog />)}>
-            New role
-          </Button>
-        )}
       </PageHead>
       {canPeople && canGroups && (
         <div className="people-tabs">
           <Tabs
-            label="Accounts and user groups"
+            label="Accounts and groups"
             tabs={[
-              { id: 'people', label: 'People' },
-              { id: 'groups', label: 'Roles and groups' },
+              { id: 'people', label: 'Users' },
+              { id: 'groups', label: 'Groups' },
             ]}
             value={at}
             onChange={t => go(t === 'groups' ? 'users-groups' : 'users')}
@@ -824,7 +899,9 @@ export function UsersPage({ tab }: { tab?: string }) {
         <PeopleList />
       ) : (
         <>
-          <RolesPanel />
+          <Failed />
+          <Differences roles={rolesIn(d)} />
+          <Progress />
           <GroupList />
         </>
       )}

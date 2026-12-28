@@ -12,17 +12,17 @@ const siteWords = (n = 0) =>
         .filter(([b]) => n & b)
         .map(x => x[1].toLowerCase())
         .join(', ') || 'nothing beyond their own account';
-/** What is there now and what the role says, for one difference. */
+/** What is there now and what the group says, for one difference. */
 export function gapWords(g: Gap, u?: Account): [what: string, now: string, then: string] {
   if (g.kind === 'site') return ['On the server', siteWords(u?.siteadmin), siteWords(g.want)];
   if (g.kind === 'cap') {
     const words = (n?: number) => small(restrictionWords(n).join(', ')) || 'none';
     return ['Limits on every device', words(u?.removeRights), words(g.want)];
   }
-  if (g.kind === 'other') return ['Another role', g.role.name, 'none'];
+  if (g.kind === 'other') return ['Another group', g.role.name, 'none'];
   return [g.place.name, g.kind === 'missing' ? 'no access' : small(rightsWords(g.was)), small(rightsWords(g.want))];
 }
-/** Where a role counts, in a few words. */
+/** Where a group counts, in a few words. */
 export function whereWords(d: PeopleData, r: Role): string {
   if (r.every) return 'All device groups';
   const n = placesOf(d, r.g).map(p => p.name);

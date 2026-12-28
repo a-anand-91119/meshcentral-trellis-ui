@@ -311,8 +311,11 @@ export const membersOf = (d: PeopleData, g: UserGroup) =>
 export const mayRemoveGroup = (d: PeopleData, g: UserGroup) =>
   managesGroups(d) && (!g.membershipType || membersOf(d, g).size === 0);
 /** Taken from the account, because the groups themselves come without members for some managers. */
-export const groupsOf = (d: PeopleData, id: string) =>
-  d.groups.filter(g => g.links?.[id] || d.users.find(u => u._id === id)?.links?.[g._id]);
+export function groupsOf(d: PeopleData, id: string): UserGroup[] {
+  // Looked up once: with hundreds of groups this runs for everybody on the page.
+  const own = d.users.find(u => u._id === id)?.links;
+  return d.groups.filter(g => g.links?.[id] || own?.[g._id]);
+}
 /** Ids of the device groups an account reaches, itself or through a user group. */
 export function reachOf(d: PeopleData, u: Account): string[] {
   const teams = groupsOf(d, u._id),

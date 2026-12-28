@@ -62,7 +62,7 @@ const pages: [string, string][] = [
   ['scripts', 'Scripts'],
   ['files', 'Files'],
   ['users', 'Users'],
-  ['users-groups', 'Roles and groups'],
+  ['users-groups', 'Groups'],
   ['events', 'Events'],
   ['recordings', 'Recordings'],
   ['reports', 'Reports'],

@@ -333,6 +333,9 @@ textarea {
 .toggle label {
   display: grid;
 }
+input[type='radio'] {
+  accent-color: var(--accent-ink);
+}
 input[type='checkbox'] {
   accent-color: var(--accent-ink);
   width: 15px;

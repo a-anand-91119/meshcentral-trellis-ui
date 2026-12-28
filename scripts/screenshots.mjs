@@ -40,7 +40,7 @@ const pictures = [
   ['terminal', wide, 'dark', '#device-n20-terminal', type],
   ['health', wide, 'light', '#health', disks],
   ['device', wide, 'light', '#device-n1-overview'],
-  ['roles', wide, 'light', '#users-groups'],
+  ['groups', wide, 'light', '#usergroup-ugrp%2F%2Fservice%2Ddesk'],
   ['features', wide, 'light', '#server-features'],
   ['branding', wide, 'light', '#branding', brand],
   ['invite', wide, 'light', '?page=invite'],

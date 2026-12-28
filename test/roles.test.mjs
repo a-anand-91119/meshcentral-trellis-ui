@@ -1,9 +1,10 @@
-/* What a role means on the server. The numbers are MeshCentral's own, and wrong ones would give people more than was chosen. */
+/* What the permissions of a group mean on the server. The numbers are MeshCentral's own, and wrong ones would give people more than was chosen. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   allowedBy,
   allowedFrom,
+  allowsIn,
   capOf,
   changesOf,
   descWith,
@@ -16,6 +17,8 @@ import {
   rightsOf,
   rolesFor,
   rolesIn,
+  samePermissions,
+  shortWords,
   siteOf,
   siteWithout,
   STARTS,
@@ -60,7 +63,7 @@ test('"Desktop only" is the desktop and nothing else, also in device groups some
   assert.equal(capOf(a), noTools | R.console | R.commands | R.wake | R.power | R.uninstall);
   assert.equal(siteOf(a), 64 | 128 | 4096);
 });
-test('"Group owner" may make device groups and add devices, but gets no terminal or files there', () => {
+test('"Device group owner" may make device groups and add devices, but gets no terminal or files there', () => {
   const a = start('owner');
   assert.equal(
     rightsOf(a),
@@ -135,7 +138,20 @@ test('rights that were set by hand become the nearest role', () => {
   );
 });
 
-/* People, roles and what differs */
+test('a few words for the list of groups', () => {
+  assert.equal(shortWords(admin), 'Everything');
+  assert.equal(shortWords(role()), '');
+  assert.equal(shortWords(role('desktop', 'details', 'account')), 'Desktop (view only), details');
+  assert.equal(shortWords(role('desktop', 'control', 'terminal', 'files', 'wake')), 'Desktop, terminal +2');
+  assert.equal(shortWords(role('control', 'details')), 'Details'); // without the desktop it means nothing
+});
+test('single permissions make no difference for a full administrator', () => {
+  assert.ok(samePermissions(admin, { ...admin, may: ['desktop'] }));
+  assert.ok(!samePermissions(admin, { all: false, every: true, may: [] }));
+  assert.ok(!samePermissions(role('desktop'), role('files')));
+});
+
+/* People, groups and what differs */
 const link = rights => ({ rights }),
   group = (id, desc, more) => ({ _id: `ugrp//${id}`, name: id, desc, links: {}, ...more }),
   user = (id, more) => ({ _id: `user//${id}`, name: id, links: {}, ...more }),
@@ -177,7 +193,7 @@ const link = rights => ({ rights }),
   },
   kinds = list => list.map(g => g.kind).join();
 
-test('only user groups with the line are roles, and never those of a directory', () => {
+test('only user groups with the line have permissions, and never those of a directory', () => {
   assert.deepEqual(
     rolesIn(data()).map(r => r.name),
     ['admins', 'viewers'],
@@ -198,7 +214,16 @@ test('nothing differs until somebody changes rights by hand', () => {
   assert.equal(rolesFor(d, ann).length, 2);
   assert.equal(kinds(gapsOf(d, ann, viewers)), 'cap,other');
 });
-test('a role for all device groups notices a new one', () => {
+test('the list finds groups by what they allow, also where rights are set by hand', () => {
+  const d = data(),
+    may = id => d.groups.filter(g => allowsIn(d, g, id)).map(g => g.name);
+  d.meshes[0].links['ugrp//old'] = link(R.remote | R.noFiles | R.commands);
+  assert.deepEqual(may('desktop'), ['admins', 'viewers', 'old']);
+  assert.deepEqual(may('files'), ['admins']);
+  assert.deepEqual(may('commands'), ['admins', 'old']);
+  assert.deepEqual(may('users'), ['admins']);
+});
+test('a group for all device groups notices a new one', () => {
   const d = data();
   d.meshes.push({ _id: 'mesh//new', name: 'New', links: { 'user//boss': link(FULL) } });
   assert.equal(kinds(groupGaps(d, rolesIn(d)[0])), 'missing');

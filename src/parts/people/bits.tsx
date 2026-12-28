@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ChevronDown, Search, UserPlus } from 'lucide-react';
 import { useRaw } from '../../live/core.ts';
 import { toast, useStore } from '../../store.ts';
@@ -183,6 +183,60 @@ export interface Pickable {
   hint?: string;
 }
 const SHOWN = 100;
+/** Search a list and choose one. What is chosen when it opens stands first, so it is in view among hundreds. */
+export function PickOne({
+  items,
+  value,
+  onChange,
+  label,
+  none,
+}: {
+  items: Pickable[];
+  value: string;
+  onChange: (id: string) => void;
+  label: string;
+  none: string;
+}) {
+  const [q, setQ] = useState(''),
+    [first] = useState(value),
+    name = useId(),
+    words = q.trim().toLowerCase(),
+    hits = words
+      ? items.filter(i => `${i.name} ${i.hint ?? ''}`.toLowerCase().includes(words))
+      : [...items.filter(i => i.id === first), ...items.filter(i => i.id !== first)];
+  return (
+    <div className="people-picker">
+      <span className="search">
+        <Search size={15} aria-hidden />
+        <input
+          type="search"
+          value={q}
+          aria-label={label}
+          placeholder={label}
+          onChange={e => setQ(e.target.value)}
+          onKeyDown={e => {
+            if (e.key !== 'Enter' || !words) return;
+            e.preventDefault();
+            if (hits.length) onChange(hits[0].id);
+          }}
+        />
+      </span>
+      <div className="people-options" role="radiogroup" aria-label="Choices">
+        {hits.slice(0, SHOWN).map(i => (
+          <label key={i.id}>
+            <input type="radio" name={name} checked={value === i.id} onChange={() => onChange(i.id)} />
+            <span>
+              <b>{i.name}</b>
+              {i.hint && <small>{i.hint}</small>}
+            </span>
+          </label>
+        ))}
+        {hits.length > SHOWN && <p className="muted">{hits.length - SHOWN} more. Type to narrow the list.</p>}
+        {!hits.length && <p className="muted">{words ? 'Nothing matches.' : none}</p>}
+      </div>
+    </div>
+  );
+}
 /** Search a list and tick several. With `typed`, names that are not in the list can be added by hand. With `find`, the server is asked as well, for lists that are not here as a whole. */
 export function Picker({
   items,

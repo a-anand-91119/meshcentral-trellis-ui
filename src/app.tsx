@@ -165,7 +165,7 @@ export function App() {
     page === 'device' && device ? null : page === 'group' && group ? (
       <GroupPage key={group.id} id={group.id} tab={view} />
     ) : page === 'usergroup' && (!LIVE || site('userGroups')) ? (
-      <UserGroupPage key={arg} id={arg} />
+      <UserGroupPage key={arg} id={arg} tab={view} />
     ) : page === 'user' ? (
       <UserPage key={arg} p={person} id={arg} tab={view} />
     ) : page === 'player' && arg ? (
