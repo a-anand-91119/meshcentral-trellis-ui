@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   AppWindow,
   Camera,
+  ChevronDown,
   Circle,
   Clipboard,
   Eye,
@@ -9,6 +10,7 @@ import {
   Keyboard,
   Lock,
   LockOpen,
+  LogOut,
   Maximize,
   MessageSquare,
   Minus,
@@ -27,11 +29,13 @@ import {
   Send,
   Settings2,
   Share2,
+  TriangleAlert,
   Unplug,
+  UserRound,
   Users,
 } from 'lucide-react';
 import type { Device } from '../data/types.ts';
-import { bytes, clock, dateTimeExact } from '../format.ts';
+import { bytes, clock, dateTimeExact, plural } from '../format.ts';
 import { askAgent } from '../live/api.ts';
 import { raw, userOf, useRaw } from '../live/core.ts';
 import type { DesktopLink } from '../live/desktop.ts';
@@ -41,7 +45,6 @@ import { mayNow } from '../live/may.ts';
 import { getPref, setPref, usePref } from '../live/prefs.ts';
 import { desktopOf } from '../live/links.ts';
 import { LiveScreen, useDesktop } from '../live/screen.tsx';
-import { windowsSessions, type WinSession } from '../live/sessions.ts';
 import { LIVE } from '../mode.ts';
 import {
   canPower,
@@ -51,8 +54,11 @@ import {
   RunDialog,
   ShareDialog,
 } from '../parts/device/actions.tsx';
-import { useInfo } from '../parts/device/index.ts';
-import { SessionsDialog } from '../parts/device/tools.tsx';
+import type { Seat } from '../parts/device/api.ts';
+import { device, useInfo } from '../parts/device/index.ts';
+import { useAsked } from '../parts/device/kept.ts';
+import { pause } from '../parts/device/records.ts';
+import { askSignOut, SessionsDialog } from '../parts/device/tools.tsx';
 import { canChat } from '../parts/public/chat/rules.ts';
 import { fileName, Recorder } from '../parts/record/recorder.ts';
 import { connect, disconnect, openDialog, set, toast, useStore } from '../store.ts';
@@ -72,6 +78,7 @@ import { isOther, others, OtherView } from './other.tsx';
 import { deskPrefs, encodings } from './prefs.ts';
 import { allowed } from './rights.ts';
 import { RemoteScreen, sampleShot, screenSize } from './screen.tsx';
+import { hasScreen, onScreen, plain, screenOf, whereIs, withAway } from './seats.ts';
 import { Ended, isLocal, Offline, OtherWays } from './start.tsx';
 import { useTimer } from './timer.ts';
 import { Tools } from './tools.tsx';
@@ -92,6 +99,13 @@ function viewerName(user: string) {
     }
   return guest ? `${guest} (guest)` : u.realname || u.name || id.split('/').pop() || user;
 }
+/** Who has the desktop of a device open, this account included. The second kind is shared by the server. */
+const viewersOf = (id: string) => device.info(id)?.open.filter(s => s.kind === 'kvm' || s.kind === 'multidesk') ?? [];
+/** A device has one picture for everybody. Whoever asks for another screen while it is open gets the old one, without a word. */
+async function isFree(id: string, ms: number) {
+  for (const end = Date.now() + ms; viewersOf(id).length; await pause(200)) if (Date.now() > end) return false;
+  return true;
+}
 /** Saves what the browser recorded. The connection calls this itself when it ends, so nothing is lost. */
 export const keepRecording = (what: string, name: string) => (b: Blob) => {
   save(fileName(what, name, 'mcrec'), b);
@@ -104,6 +118,7 @@ export function Desktop({ d, guest, viewOnly }: { d: Device; guest?: boolean; vi
   return <AgentDesktop d={d} guest={guest} watching={viewOnly} />;
 }
 
+const seatLabel = (s: Seat) => s.user || (hasScreen(s) ? 'Nobody signed in' : `Session ${s.id}`);
 /** In the order of MeshCentral's own setting. */
 const views = ['fit', 1, 'fill'] as const;
 function AgentDesktop({ d, guest, watching }: { d: Device; guest?: boolean; watching?: boolean }) {
@@ -127,8 +142,29 @@ function AgentDesktop({ d, guest, watching }: { d: Device; guest?: boolean; watc
     [rotate, setRotate] = useState(0),
     [over, setOver] = useState(false);
   const [auto, setAuto] = useState(autoConnect.has(d.id)),
-    [who, setWho] = useState<{ method: string; list?: WinSession[] } | null>(null),
+    [who, setWho] = useState<{
+      method: string;
+      now: 'asking' | 'pick' | 'silent' | 'taken' | 'moving';
+      to?: Seat;
+    } | null>(null),
     asked = useRef(0);
+  /* Whose screen, on Windows. Null when the device did not say. The people without a screen take longer and are only asked for when somebody looks. */
+  const seated = !guest && a.sessions,
+    [screens, setScreens] = useState<Seat[] | null>(),
+    people = useAsked<Seat[]>(d, 'people', () => device.seats(d.id), false),
+    seats = withAway(screens ?? [], people.data),
+    current = session && screenOf(session.method, screens ?? []);
+  const look = async () => {
+      const list = await device.screens(d.id);
+      setScreens(list ?? null);
+      return list;
+    },
+    lookAway = () => {
+      if (!people.data) void people.ask();
+    };
+  useEffect(() => {
+    if (open && seated) void look();
+  }, [open, d.users.join()]);
   /* Only the sample device needs these. A real one tells its state itself. */
   const [fake, setFake] = useState({
       display: 1,
@@ -200,22 +236,27 @@ function AgentDesktop({ d, guest, watching }: { d: Device; guest?: boolean; watc
   };
   const start = async (method: string) => {
     if ((!a.input || watching) && !method.includes('view only')) method += ', view only'; // what was asked for besides that stays
-    if (guest || !a.sessions) return go(method);
+    if (!seated) return go(method);
     const turn = ++asked.current;
-    setWho({ method });
-    const list = LIVE
-      ? await windowsSessions(d.id)
-      : d.users.length > 1
-        ? d.users.map((user, n): WinSession => ({
-            id: n + 1,
-            state: 'Active',
-            station: n ? 'RDP-Tcp#1' : 'Console',
-            user,
-          }))
-        : [];
+    setWho({ method, now: 'asking' });
+    const list = await look();
     if (turn !== asked.current) return;
-    if (list.length < 2) go(list.length ? `${method}, session ${list[0].id}` : method);
-    else setWho({ method, list });
+    if (!list) return setWho({ method, now: 'silent' });
+    if (list.length < 2) return go(onScreen(method, list[0]));
+    const free = await isFree(d.id, 1500); // an own session that has just ended takes a moment
+    if (turn !== asked.current) return;
+    setWho({ method, now: free ? 'pick' : 'taken', to: list.find(s => s.station === 'Console') ?? list[0] });
+    if (free) lookAway();
+  };
+  /** Opens another screen of the device, or asks again which one. */
+  const move = async (method: string, to?: Seat) => {
+    const turn = ++asked.current;
+    setWho({ method, now: 'moving', to });
+    disconnect(d.id, 'desktop');
+    const free = await isFree(d.id, 6000);
+    if (turn !== asked.current) return;
+    if (to && free) go(onScreen(method, to));
+    else void start(method);
   };
   const cancel = () => {
     asked.current++;
@@ -237,6 +278,18 @@ function AgentDesktop({ d, guest, watching }: { d: Device; guest?: boolean; watc
     setTimeout(() => {
       if (desktopOf(d.id) === l) stop();
     }, 200);
+  };
+
+  /** Afterwards this screen is gone, so the next one is asked for. */
+  const signOut = (s: Seat) => {
+    const method = plain(session!.method),
+      turn = asked.current;
+    askSignOut(d, s, async () => {
+      await device.signOut(d.id, s);
+      toast(`${s.user} is signed out`, 'ok');
+      if (people.data) people.put({ at: people.at, data: people.data.filter(p => p.id !== s.id) });
+      if (turn === asked.current) void move(method);
+    });
   };
 
   /* Actions */
@@ -366,6 +419,40 @@ function AgentDesktop({ d, guest, watching }: { d: Device; guest?: boolean; watc
     ...(guest ? [] : ['line' as const, { label: 'Change saved text', run: () => openDialog(<PhrasesDialog />) }]),
   ];
   const real = displays.filter(x => x.at);
+  const shared = watchers.length > 0,
+    seatItems: Item[] = [
+      { title: shared ? 'Others are connected too, so this cannot be changed' : 'Whose screen' },
+      ...(screens
+        ? seats.map((s): Item => ({
+            label: seatLabel(s),
+            hint: whereIs(s),
+            checked: s === current,
+            disabled: s !== current && (shared || !hasScreen(s)),
+            run: () => {
+              if (s !== current) void move(plain(session!.method), s);
+            },
+          }))
+        : [{ title: screens === null ? 'The user list did not arrive' : 'Looking for signed-in users' }]),
+      ...(people.busy ? [{ title: 'Looking for people who are not connected' }] : []),
+      'line',
+      {
+        label: 'Look again',
+        icon: RefreshCw,
+        run: () => {
+          void look();
+          void people.ask();
+        },
+      },
+      ...(current?.station === 'Console' && now.combos
+        ? [{ label: 'Switch user in Windows', hint: 'Ctrl + Alt + Del', icon: Users, run: () => press(CAD) }]
+        : []),
+      ...(current?.user && may?.run
+        ? [
+            'line' as const,
+            { label: `Sign out ${current.user}`, icon: LogOut, danger: true, run: () => signOut(current) },
+          ]
+        : []),
+    ];
   const displayItems: Item[] = [
     ...displays.map((x): Item => ({
       label: x.at ? `${x.label}, ${x.at.w} × ${x.at.h}` : x.label,
@@ -462,28 +549,75 @@ function AgentDesktop({ d, guest, watching }: { d: Device; guest?: boolean; watc
           <Button onClick={stop}>Cancel</Button>
         </>
       );
-    if (who?.list)
+    if (who?.now === 'pick')
       return (
         <>
           <Users size={24} aria-hidden />
           <h2>Whose screen?</h2>
-          <div className="desk-who">
-            {who.list.map(s => (
-              <button key={s.id} type="button" onClick={() => go(`${who.method}, session ${s.id}`)}>
-                <b>{s.user || 'Nobody signed in'}</b>
-                <small>{[s.state, s.station, `session ${s.id}`].filter(Boolean).join(', ')}</small>
-              </button>
-            ))}
+          <p>{plural(seats.filter(s => s.user || !hasScreen(s)).length, 'person is', 'people are')} signed in.</p>
+          <span className="select desk-who">
+            <select
+              aria-label="Whose screen"
+              value={who.to?.id}
+              onChange={e => setWho({ ...who, to: seats.find(s => s.id === Number(e.target.value)) })}
+            >
+              {seats.map(s => (
+                <option key={s.id} value={s.id} disabled={!hasScreen(s)}>
+                  {seatLabel(s)}, {whereIs(s)}
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={14} aria-hidden />
+          </span>
+          {seats.some(s => !hasScreen(s)) && (
+            <p>
+              To reach somebody who is not connected, open the screen at the device and choose Switch user in Windows.
+            </p>
+          )}
+          <div className="row">
+            <Button onClick={cancel}>Cancel</Button>
+            <Button kind="primary" onClick={() => go(onScreen(who.method, who.to))}>
+              Connect
+            </Button>
           </div>
-          <Button onClick={cancel}>Cancel</Button>
+        </>
+      );
+    if (who?.now === 'taken')
+      return (
+        <>
+          <Users size={24} aria-hidden />
+          <h2>Already connected: {[...new Set(viewersOf(d.id).map(s => s.name))].join(', ') || 'somebody'}</h2>
+          <p>MeshCentral shows everybody the same screen of a device, so you will see the one that is open now.</p>
+          <div className="row">
+            <Button onClick={cancel}>Cancel</Button>
+            <Button kind="primary" onClick={() => go(`${who.method}, joined`)}>
+              Join
+            </Button>
+          </div>
+        </>
+      );
+    if (who?.now === 'silent')
+      return (
+        <>
+          <TriangleAlert size={24} aria-hidden />
+          <h2>The user list did not arrive</h2>
+          <p>{d.name} did not say who is signed in. You can still connect to the screen it shows now.</p>
+          <div className="row">
+            <Button icon={RefreshCw} onClick={() => void start(who.method)}>
+              Look again
+            </Button>
+            <Button kind="primary" onClick={() => go(who.method)}>
+              Connect anyway
+            </Button>
+          </div>
         </>
       );
     if (who)
       return (
         <>
           <span className="spinner" />
-          <h2>Connecting</h2>
-          <p>Looking for signed-in users</p>
+          <h2>{who.now === 'moving' && who.to ? `Switching to ${seatLabel(who.to)}` : 'Connecting'}</h2>
+          <p>{who.now === 'moving' ? 'Closing the screen that was open' : 'Looking for signed-in users'}</p>
           <Button onClick={cancel}>Cancel</Button>
         </>
       );
@@ -572,8 +706,23 @@ function AgentDesktop({ d, guest, watching }: { d: Device; guest?: boolean; watc
               Disconnect
             </Button>
           )}
-          {!guest && <Tag tone="live">{session.method}</Tag>}
+          {!guest && <Tag tone="live">{seated ? plain(session.method) : session.method}</Tag>}
           <span className="sep" />
+          {seated && (
+            <Menu
+              label="Whose screen"
+              items={seatItems}
+              className="btn quiet"
+              width={310}
+              onOpen={() => {
+                void look();
+                lookAway();
+              }}
+            >
+              <UserRound size={15} />
+              <span className="wide-only">{current ? seatLabel(current).split('\\').pop() : 'Users'}</span>
+            </Menu>
+          )}
           {displays.length > 1 && (
             <Menu label="Display" items={displayItems} className="btn quiet">
               <Monitor size={15} />

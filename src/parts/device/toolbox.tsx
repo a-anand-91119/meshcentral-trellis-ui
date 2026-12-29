@@ -13,8 +13,7 @@ import {
 } from 'lucide-react';
 import type { Device } from '../../data/types.ts';
 import { dateTime, dateTimeExact, plural, timeOnly } from '../../format.ts';
-import { touched, useRaw } from '../../live/core.ts';
-import { confirmFirst, Button, Dialog, Empty, Facts, Field, IconButton, Panel, Segmented, Tag } from '../../ui/kit.tsx';
+import { Button, Dialog, Empty, Facts, Field, IconButton, Panel, Segmented, Tag } from '../../ui/kit.tsx';
 import { openDevice, openDialog, toast } from '../../store.ts';
 import { canEditPorts, ports } from '../direct/index.tsx';
 import { direct } from '../direct/service.ts';
@@ -33,7 +32,8 @@ import type {
 } from './api.ts';
 import { Choice, fail, said, Tick } from './bits.tsx';
 import { device } from './index.ts';
-import { kept, type Kept } from './kept.ts';
+import { askSignOut, seatName } from './tools.tsx';
+import { kept, useAsked, type Kept } from './kept.ts';
 
 const all = [
   ['updates', 'Updates', true],
@@ -47,27 +47,6 @@ type Part = (typeof all)[number][0];
 /** Each part has an address of its own, such as #device-<id>-updates. */
 export const isTool = (view: string) => all.some(([id]) => id === view);
 
-function useAsked<T>(d: Device, what: string, get: () => Promise<T>, byItself = true) {
-  const k = `${d.id} ${what}`,
-    now = useRaw(() => kept.get(k)) as (Kept & { data?: T }) | undefined,
-    put = (v: Kept) => {
-      kept.set(k, v);
-      touched();
-    };
-  const ask = () => {
-    const old = kept.get(k);
-    if (old?.busy) return Promise.resolve();
-    put({ ...old, busy: true, bad: undefined });
-    return get().then(
-      data => put({ at: Date.now(), data }),
-      (e: Error) => put({ ...old, busy: false, bad: e.message }),
-    );
-  };
-  useEffect(() => {
-    if (byItself && d.online && !kept.has(k)) void ask();
-  }, [k, d.online]);
-  return { ...now, ask, put };
-}
 type Asked<T> = Kept & { data?: T; ask: () => Promise<unknown> };
 /** A panel around one answer: when it came, a button to ask again, and what went wrong. */
 function Answer<T>({
@@ -343,33 +322,27 @@ function People({ d, i }: { d: Device; i: Info }) {
   const a = useAsked<Seat[]>(d, 'people', () => device.seats(d.id)),
     [busy, setBusy] = useState<number>(),
     power = (op: 'lock' | 'screen-off' | 'screen-on') => () => openDialog(<PowerDialog ids={[d.id]} start={op} />);
-  const who = (s: Seat) => s.user || `Session ${s.id}`;
   const out = (s: Seat) =>
-    confirmFirst(
-      `Sign out ${who(s)}?`,
-      'Sign out',
-      `Windows closes every program ${s.user || 'this person'} has open on ${d.name}. Work that is not saved is lost.`,
-      () => {
-        setBusy(s.id);
-        void device
-          .signOut(d.id, s)
-          .then(
-            // It was read back already, so the list is right without asking again.
-            () => {
-              a.put({
-                at: Date.now(),
-                data: ((kept.get(`${d.id} people`)?.data as Seat[] | undefined) ?? []).filter(x => x.id !== s.id),
-              });
-              toast(`${who(s)} is signed out`, 'ok');
-            },
-            (e: Error) => {
-              toast(`${who(s)}: ${e.message}`, 'bad');
-              void a.ask();
-            },
-          )
-          .finally(() => setBusy(undefined));
-      },
-    );
+    askSignOut(d, s, () => {
+      setBusy(s.id);
+      void device
+        .signOut(d.id, s)
+        .then(
+          // It was read back already, so the list is right without asking again.
+          () => {
+            a.put({
+              at: Date.now(),
+              data: ((kept.get(`${d.id} people`)?.data as Seat[] | undefined) ?? []).filter(x => x.id !== s.id),
+            });
+            toast(`${seatName(s)} is signed out`, 'ok');
+          },
+          (e: Error) => {
+            toast(`${seatName(s)}: ${e.message}`, 'bad');
+            void a.ask();
+          },
+        )
+        .finally(() => setBusy(undefined));
+    });
   return (
     <>
       <Answer

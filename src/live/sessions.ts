@@ -2,20 +2,14 @@
 import { askAgent, type Msg } from './api.ts';
 import { fetchPage } from './door.ts';
 import { nodeId } from './map.ts';
+import type { Seat } from '../parts/device/api.ts';
+import { hasScreen } from '../viewers/seats.ts';
 
-export interface WinSession {
-  id: number;
-  state: string;
-  station: string;
-  user: string;
-}
-/** The people signed in on a Windows device. Empty when it does not say, which old agents never do. */
-export async function windowsSessions(device: string): Promise<WinSession[]> {
+/** The screens of a Windows device. Undefined when it does not say, which old agents never do. */
+export async function windowsSessions(device: string): Promise<Seat[] | undefined> {
   const r = await askAgent(nodeId(device), 'userSessions', { tag: 1 }, 6000).catch(() => undefined);
-  if (!r?.data) return [];
-  const list = (Object.values(r.data) as Msg[]).filter(
-    s => s && (s.State === 'Active' || s.State === 'Connected' || s.StationName === 'Console'),
-  );
+  if (!r?.data) return;
+  const list = (Object.values(r.data) as Msg[]).filter(s => s && hasScreen({ state: s.State, station: s.StationName }));
   const by =
     list.length > 1
       ? await fetchPage('')

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
+import type { Device } from '../../data/types.ts';
 import { dateTime } from '../../format.ts';
 import { toast } from '../../store.ts';
-import { Button, Dialog, Facts, Tag } from '../../ui/kit.tsx';
-import type { Info, ProcessFacts, ServiceFacts } from './api.ts';
+import { Button, confirmFirst, Dialog, Facts, Tag } from '../../ui/kit.tsx';
+import type { Info, ProcessFacts, Seat, ServiceFacts } from './api.ts';
 import { nameOf, said } from './bits.tsx';
 import { device, useInfo } from './index.ts';
 
@@ -138,6 +139,15 @@ export function ServiceDialog({ id, name, onChange }: { id: string; name: string
     </Dialog>
   );
 }
+
+export const seatName = (s: Seat) => s.user || `Session ${s.id}`;
+export const askSignOut = (d: Device, s: Seat, run: () => void | Promise<unknown>) =>
+  confirmFirst(
+    `Sign out ${seatName(s)}?`,
+    'Sign out',
+    `Windows closes every program ${s.user || 'this person'} has open on ${d.name}. Work that is not saved is lost.`,
+    run,
+  );
 
 /** Who else is connected right now. */
 export function SessionsDialog({ id }: { id: string }) {

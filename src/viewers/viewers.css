@@ -91,28 +91,7 @@
   overflow-wrap: anywhere;
 }
 .desk-who {
-  display: grid;
-  gap: 6px;
   width: 100%;
-}
-.desk-who button {
-  display: grid;
-  gap: 2px;
-  padding: 9px 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: none;
-  text-align: left;
-}
-.desk-who button:hover {
-  border-color: var(--ink);
-}
-.desk-who b {
-  font-weight: 550;
-  overflow-wrap: anywhere;
-}
-.desk-who small {
-  color: var(--ink-3);
 }
 .desk-list {
   display: grid;

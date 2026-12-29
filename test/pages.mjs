@@ -1,7 +1,7 @@
 /* Opens every page of the sample version in a browser, on a desktop and on a phone. A page fails when it breaks, is empty, scrolls
    sideways, or asks for anything outside this computer. Then it uses the menu.
      npm run build && npm run test:pages            once before: npx playwright install chromium
-     node test/pages.mjs groups                     only one part: pages, menu or groups */
+     node test/pages.mjs groups                     only one part: pages, menu, groups or seats */
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
@@ -368,6 +368,73 @@ async function groups() {
   await context.close();
 }
 
+/** Several people on one Windows device: choosing one, changing over, signing one out. */
+async function seats() {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } }),
+    page = await context.newPage();
+  page.setDefaultTimeout(8000);
+  page.on('pageerror', e => bad.push(`seats: ${e.message}`));
+  let at = 'start';
+  const button = (name, where = page) => where.getByRole('button', { name, exact: true }),
+    shows = async (what, where) => {
+      at = what;
+      await where.first().waitFor();
+    },
+    is = (what, got, want) => {
+      if (JSON.stringify(got) !== JSON.stringify(want))
+        bad.push(`seats, ${what}: ${JSON.stringify(got)} and not ${JSON.stringify(want)}`);
+    },
+    open = async name => {
+      await page.goto(`${home}#devices`);
+      await page.getByText(name, { exact: true }).first().click();
+      await page.getByRole('tab', { name: /^Desktop/ }).click();
+      await button('Connect').click();
+    },
+    who = button('Whose screen'),
+    item = name => page.getByRole('menuitem', { name });
+  try {
+    await open('SRV-FILES');
+    const list = page.getByRole('combobox', { name: 'Whose screen' });
+    await list.locator('option:disabled', { hasText: 'noor' }).waitFor({ state: 'attached' });
+    is('who can be chosen', await list.locator('option:enabled').allInnerTexts(), [
+      'LONDON\\grace, at the device',
+      'LONDON\\tomas, through Remote Desktop',
+    ]);
+    is('chosen at first', await list.locator('option:checked').innerText(), 'LONDON\\grace, at the device');
+    await list.selectOption({ label: 'LONDON\\tomas, through Remote Desktop' });
+    await button('Connect').click();
+    await shows('the chosen one in the bar', who.filter({ hasText: 'tomas' }));
+
+    await who.click();
+    await shows('everybody in the menu', item(/noor.*not connected/));
+    is('nobody without a screen can be opened', await item(/noor/).isDisabled(), true);
+    is('Windows cannot switch in Remote Desktop', await item(/^Switch user/).count(), 0);
+    await item(/grace/).click();
+    await shows('the other one after changing over', who.filter({ hasText: 'grace' }));
+
+    await who.click();
+    await shows('switching in Windows', item(/^Switch user in Windows/));
+    await item(/^Sign out/).click();
+    await button('Sign out', page.getByRole('dialog')).click();
+    await shows('the question again after signing out', list);
+    is('the sign-in screen is offered', await list.locator('option:enabled').allInnerTexts(), [
+      'Nobody signed in, at the device',
+      'LONDON\\tomas, through Remote Desktop',
+    ]);
+
+    await open('SRV-DC01');
+    await shows('a colleague is there', page.getByText('Already connected: Marcus'));
+    await button('Join').click();
+    await shows('nobody is named, since the agent does not say', who.filter({ hasText: 'Users' }));
+    await who.click();
+    await shows('why it cannot be changed', page.getByText('Others are connected too'));
+    is('nothing to change to', await item(/tomas/).isDisabled(), true);
+  } catch (e) {
+    bad.push(`seats, ${at}: ${e.message.split('\n')[0]}`);
+  }
+  await context.close();
+}
+
 const sizes = {
   desktop: { viewport: { width: 1440, height: 900 }, colorScheme: 'light' },
   phone: { viewport: { width: 390, height: 844 }, colorScheme: 'dark', hasTouch: true, isMobile: true },
@@ -376,6 +443,7 @@ const only = process.argv[2],
   parts = {
     menu: () => [menu()],
     groups: () => [groups()],
+    seats: () => [seats()],
     pages: () =>
       Object.entries(sizes).flatMap(([name, options]) => [
         look(name, options, page => [
