@@ -72,6 +72,7 @@ export function Menu({
   label,
   className = 'btn plain',
   width = 210,
+  onOpen,
 }: {
   items: Item[];
   children: ReactNode;
@@ -79,6 +80,7 @@ export function Menu({
   label?: string;
   className?: string;
   width?: number;
+  onOpen?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<CSSProperties>({});
@@ -138,6 +140,7 @@ export function Menu({
         title={label}
         onClick={e => {
           e.stopPropagation();
+          if (!open) onOpen?.();
           setOpen(!open);
         }}
       >

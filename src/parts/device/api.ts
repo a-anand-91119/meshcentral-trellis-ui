@@ -379,6 +379,8 @@ export interface Toolbox {
   windows(id: string): Promise<WindowsSettings>;
   setWindows(id: string, change: WindowsChange): Promise<unknown>;
   agentLog(id: string): Promise<AgentEntry[]>;
+  /** The screens of a Windows device that can be shown now, one of them may be waiting for a sign-in. Undefined when the device does not say. */
+  screens(id: string): Promise<Seat[] | undefined>;
   /** People with a session on Windows, also those who only locked it or left. */
   seats(id: string): Promise<Seat[]>;
   signOut(id: string, seat: Seat): Promise<unknown>;

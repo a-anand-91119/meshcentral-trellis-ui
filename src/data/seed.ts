@@ -151,6 +151,8 @@ export const devices: Device[] = [
   device('MAD-POS-1', 'g3', 'windows', w11, 'Madrid', 'Till 1', { online: false, seen: 720, tags: ['pos'], amt }),
   device('MIL-POS-1', 'g3', 'windows', w11, 'Milan', 'Till 1', { users: ['till'], tags: ['pos'], antivirus: 'off' }),
   device('SRV-DC01', 'g4', 'windows', srv, 'Frankfurt', 'Domain controller', {
+    users: ['LONDON\\grace', 'LONDON\\tomas'],
+    watchers: [{ user: 'marcus', kind: 'desktop' }],
     tags: ['critical'],
     model: 'Dell PowerEdge R660',
     cpu: 'Intel Xeon Silver 4510',
@@ -158,6 +160,7 @@ export const devices: Device[] = [
     uptime: 1310,
   }),
   device('SRV-FILES', 'g4', 'windows', srv, 'Frankfurt', 'File server', {
+    users: ['LONDON\\grace', 'LONDON\\tomas', 'LONDON\\noor'],
     tags: ['critical'],
     model: 'Dell PowerEdge R760',
     cpu: 'Intel Xeon Silver 4514Y',

@@ -1,6 +1,7 @@
 import { log } from '../../store.ts';
 import type { Outcome, Seat, Toolbox, WindowsSettings } from './api.ts';
 import type { Device } from '../../data/types.ts';
+import { hasScreen } from '../../viewers/seats.ts';
 
 /* Invented answers for the Tools tab. */
 const later = <T>(v: T, ms = 700) => new Promise<T>(r => setTimeout(() => r(v), ms));
@@ -18,10 +19,14 @@ export const settingsOf = (id: string) => {
   return settings.get(id)!;
 };
 export const toolboxSample = (device: (id: string) => Device | undefined): Toolbox => {
+  // The first is at the device, the second uses Remote Desktop, the others went away. Without the first the device waits for a sign-in.
   const seats = (id: string): Seat[] =>
-    (device(id)?.users ?? [])
-      .map((user, n) => ({ id: n + 1, user, state: n ? 'Disconnected' : 'Active', station: n ? '' : 'Console' }))
-      .filter(s => !gone.has(`${id} ${s.user}`));
+    (device(id)?.users ?? []).flatMap((user, n) => {
+      const out = gone.has(`${id} ${user}`);
+      if (!n) return { id: 1, user: out ? '' : user, state: out ? 'Connected' : 'Active', station: 'Console' };
+      if (out) return [];
+      return { id: n + 1, user, state: n > 1 ? 'Disconnected' : 'Active', station: n > 1 ? '' : 'RDP-Tcp#1' };
+    });
   return {
     updates: (id, which) =>
       later(
@@ -134,7 +139,8 @@ export const toolboxSample = (device: (id: string) => Device | undefined): Toolb
         { at: Date.now() - 26 * 3600000, text: 'Could not read the battery: device not ready', place: 'meshcore' },
         { at: Date.now() - 90 * 3600000, text: 'Connection to the server timed out', place: 'agentCore' },
       ]),
-    seats: id => later(seats(id)),
+    screens: id => later(seats(id).filter(hasScreen)),
+    seats: id => later(seats(id).filter(s => s.user)),
     async signOut(id, s) {
       await later(0, 1200);
       gone.add(`${id} ${s.user}`);

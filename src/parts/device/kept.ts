@@ -1,4 +1,6 @@
-import { touched } from '../../live/core.ts';
+import { useEffect } from 'react';
+import type { Device } from '../../data/types.ts';
+import { touched, useRaw } from '../../live/core.ts';
 
 export interface Kept {
   at?: number;
@@ -12,4 +14,26 @@ export const kept = new Map<string, Kept>();
 export function forget(ids: string[]) {
   for (const k of kept.keys()) if (ids.includes(k.split(' ')[0])) kept.delete(k);
   touched();
+}
+
+export function useAsked<T>(d: Device, what: string, get: () => Promise<T>, byItself = true) {
+  const k = `${d.id} ${what}`,
+    now = useRaw(() => kept.get(k)) as (Kept & { data?: T }) | undefined,
+    put = (v: Kept) => {
+      kept.set(k, v);
+      touched();
+    };
+  const ask = () => {
+    const old = kept.get(k);
+    if (old?.busy) return Promise.resolve();
+    put({ ...old, busy: true, bad: undefined });
+    return get().then(
+      data => put({ at: Date.now(), data }),
+      (e: Error) => put({ ...old, busy: false, bad: e.message }),
+    );
+  };
+  useEffect(() => {
+    if (byItself && d.online && !kept.has(k)) void ask();
+  }, [k, d.online]);
+  return { ...now, ask, put };
 }

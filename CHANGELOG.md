@@ -1,5 +1,15 @@
 # Changes
 
+## 0.4.0 (2026-12-29)
+
+- Several people on one Windows device: before it connects, the desktop asks whose screen you want. It chooses the one at the device by itself.
+- The new user menu in the bar of the desktop shows who is signed in, and changes over to somebody else during a session. People who went away without signing out are listed, but Windows has no screen to show for them. "Switch user in Windows" is the way to them.
+- The person whose screen you see can be signed out from the same menu. Then the desktop asks again whose screen you want.
+- When somebody else is connected already, the desktop says so before you join. MeshCentral shows everybody the same screen of a device, so a choice would change nothing.
+- When a Windows device does not say who is signed in, the desktop tells you and waits for "Connect anyway". Before, it connected without a word. Very old agents never say it.
+
+Changing over and signing out were tried with sample data only, not on a real Windows device yet.
+
 ## 0.3.0 (2026-12-28)
 
 - Roles and user groups are one thing now: groups. A group has permissions, members and device groups, each on its own tab. The roles you made are groups with the same permissions and people. Nothing changes on the server.

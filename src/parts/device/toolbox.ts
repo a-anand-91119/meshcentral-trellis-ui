@@ -2,6 +2,7 @@
 import { askAgent, listen } from '../../live/api.ts';
 import { nodeOf, request } from '../../live/core.ts';
 import { nodeId } from '../../live/map.ts';
+import { windowsSessions } from '../../live/sessions.ts';
 import type { Boot, DeviceApi, How, PowerOp, Seat, Toolbox, WindowsSettings } from './api.ts';
 import { toBoot, toCards, toDns, toLog, toNames, toPrinter, toSession, toSpotted, toUpdates } from './answers.ts';
 import { current, pause, tally, toAgent } from './records.ts';
@@ -162,6 +163,7 @@ async function sessions(id: string): Promise<Seat[]> {
 }
 
 export const toolbox = (run: DeviceApi['run']): Toolbox => ({
+  screens: windowsSessions,
   // Windows knows the names the agent leaves out. Without the right to run commands, or on a Windows without this program, they stay unknown.
   async seats(id) {
     const all = await sessions(id);

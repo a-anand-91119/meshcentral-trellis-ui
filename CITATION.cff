@@ -5,8 +5,8 @@ title: 'Trellis for MeshCentral'
 abstract: 'A modern web interface for MeshCentral, the self-hosted server for remote control of computers. It runs beside the interface MeshCentral already has and leaves the server unchanged. An independent project, not made or endorsed by the makers of MeshCentral.'
 authors:
   - name: 'A Anand'
-version: 0.3.0
-date-released: '2026-12-28'
+version: 0.4.0
+date-released: '2026-12-29'
 license: Apache-2.0
 repository-code: 'https://github.com/a-anand-91119/meshcentral-trellis-ui'
 keywords:
